@@ -2266,7 +2266,7 @@ const ROUND_PIECES = ["banana", "cherry"];
 /* ---------- save ---------- */
 // v3 keeps its own save; on the first start it takes coins and stock from v2
 // v63: several accounts (profiles) on one device; p0 keeps the old save key so old saves stay
-const BUILD = 132;
+const BUILD = 133;
 // v64: on the plain website (GitHub Pages) accounts, cloud and admin go through Firebase; on claude.ai through claude.use
 const FBMODE = !!(window.FB && window.FB_CONFIG);
 const WORLD = (new URLSearchParams(location.search).get("w") || "main").replace(/[^a-z0-9]/g, "") || "main";
@@ -9705,6 +9705,8 @@ const VARYA_BACK = "Привет, это снова я. Спасибо за вч
 const VARYA_HUT = "Мне негде жить. У реки стоит брошенная избушка. Может, починим её вместе? А за чай я отдам тебе варежки, я их сама вяжу.";
 const VARYA_DEAL = "Правда? Спасибо! Тогда до встречи у избушки.";
 const VARYA_NOTTEA = "Это не чай… Мне бы просто чаю.";
+const VARYA_DAILY = "Привет! Можно мне чаю? Сегодня опять никак не согреться.";
+const VARYA_DAILY_THANKS = "Спасибо, ты меня снова выручил! Завтра в городе для тебя будут варежки.";
 const VARYA_LATE = "Уже поздно, я пойду. Хорошего вечера!";
 
 const varyaHere = () => !!(order && order.varya && guest === VARYA);
@@ -9714,6 +9716,8 @@ function varyaDue() {
   const v = S.varya;
   if (!v || v.st === "asked") return "ask";            // never came, or was promised tea and did not get it: asks again
   if (v.st === "fed" && S.day.n > v.day) return "back";
+  if (v.st === "refused" && S.day.n > v.day) return "ask";   // she was sent away: she comes again and asks again, any day
+  if (v.st === "friend" && S.day.n > v.day && v.fd !== S.day.n && v.ad !== S.day.n) return "daily";   // every day: tea for her = mittens on the city map tomorrow morning
   return null;
 }
 { const ng = newGuest; newGuest = function () { const k = varyaDue(); if (k) { varyaCome(k); return; } ng(); }; }
@@ -9721,9 +9725,10 @@ function varyaCome(kind) {
   setTimeout(drawBoxStack, 1500);
   guestFree = false; $("served").innerHTML = "";
   guest = VARYA;
-  order = { type: "tea", fruit: "black", items: [{ type: "tea", fruit: "black" }], varya: kind, line: kind === "ask" ? VARYA_ASK : VARYA_BACK };
+  order = { type: "tea", fruit: "black", items: [{ type: "tea", fruit: "black" }], varya: kind, line: kind === "ask" ? VARYA_ASK : kind === "daily" ? VARYA_DAILY : VARYA_BACK };
   waiting = false; ticket();
   (S.day.gs = S.day.gs || []).push(VARYA.id);
+  if (kind === "daily") { S.varya.ad = S.day.n; save(); }   // asks once a day
   const gi = $("guest").querySelector("img");
   $("guest").classList.add("away");
   gi.style.setProperty("--gh", VARYA.h + "px"); gi.style.setProperty("--gy", VARYA.y + "px");
@@ -9741,26 +9746,30 @@ function varyaTalk() {
   if (!varyaHere() || atWork) return;
   const o = order;
   if (o.varya === "ask" && !waiting) bubble(VARYA_ASK, [["Налить чай", varyaYes], ["Отказать", varyaNo]]);
-  else if (o.varya === "ask") bubble(VARYA_WAIT);
+  else if (o.varya === "daily" && !waiting) bubble(VARYA_DAILY, [["Налить чай", varyaYes], ["Не сегодня", varyaNo]]);
+  else if (o.varya === "ask" || o.varya === "daily") bubble(VARYA_WAIT);
   else if (o.varya === "back") bubble(VARYA_BACK, [["Привет!", () => { o.varya = "hut"; saveWip(); varyaTalk(); }]]);
   else if (o.varya === "hut") bubble(VARYA_HUT, [["Давай!", varyaDeal]]);
 }
 function varyaYes() {
   if (!varyaHere()) return;
-  S.varya = { st: "asked", day: S.day.n }; save();
+  if (order.varya !== "daily") S.varya = { st: "asked", day: S.day.n };
+  save();
   takeOrder(); bubble(VARYA_YES);
   setTimeout(() => { if (varyaHere() && waiting && !atWork) bubble(""); }, 3000);
 }
 function varyaNo() {
   if (!varyaHere()) return;
-  S.varya = { st: "refused", day: S.day.n }; if (typeof xmUnlock === "function") xmUnlock(0); save();
+  if (order.varya === "daily") S.varya.ad = S.day.n;   // not today: she asks again tomorrow, no mittens on the map until she has had tea
+  else { S.varya = { st: "refused", day: S.day.n }; if (typeof xmUnlock === "function") xmUnlock(0); }
+  save();
   order.gone = true; waiting = false; ticket(); bubble(VARYA_NO);
   beep([420, 330], .12, "sine", .04); saveWip();
   setTimeout(varyaGone, 3400);
 }
 function varyaDeal() {
   if (!varyaHere()) return;
-  S.varya = { st: "friend", day: S.day.n }; save();
+  S.varya = { st: "friend", day: S.day.n, fd: S.day.n };   // the hut talk counts as her tea for the day save();
   order.gone = true; waiting = false; ticket(); bubble(VARYA_DEAL); guestReact(true);
   beep([660, 880, 1175], .08, "triangle", .05); saveWip();
   setTimeout(varyaGone, 3600);
@@ -9777,8 +9786,10 @@ function varyaGive(pairs) {
   $("served").innerHTML = "";
   const gi = $("guest").querySelector("img"); gi.src = "assets/varya_tea.webp";
   const so = !!teaJudge(g, e)[1];
-  S.varya = { st: "fed", day: S.day.n }; S.cnt.varya = (S.cnt.varya || 0) + 1; if (typeof xmUnlock === "function") xmUnlock(10); save(); saveWip();
-  bubble(so ? VARYA_THANKS_SO : VARYA_THANKS); guestReact(true);
+  const daily = order.varya === "daily";
+  if (daily) S.varya.fd = S.day.n; else S.varya = { st: "fed", day: S.day.n, fd: S.day.n };
+  S.cnt.varya = (S.cnt.varya || 0) + 1; if (!daily && typeof xmUnlock === "function") xmUnlock(10); save(); saveWip();
+  bubble(daily ? VARYA_DAILY_THANKS : so ? VARYA_THANKS_SO : VARYA_THANKS); guestReact(true);
   beep([880, 1175, 1568], .09, "triangle", .06);
   setTimeout(() => { if (guest === VARYA) bubble(VARYA_GO); }, 3800);
   setTimeout(varyaGone, 7000);
@@ -9789,7 +9800,7 @@ function varyaGive(pairs) {
     setTimeout(() => { if (varyaHere() && waiting && !atWork) bubble(""); }, 3200); }; }
 // she never gets angry and never leaves in the middle of the day; after closing she says goodbye
 { const gl = guestLeaves; guestLeaves = function () { if (!varyaHere()) { gl(); return; }
-    if (S.varya && S.varya.st === "asked") S.varya = null;   // promised tea and did not get it: tomorrow she asks again
+    if (S.varya && S.varya.st === "asked" && order.varya !== "daily") S.varya = null;   // promised tea and did not get it: tomorrow she asks again
     save(); order.gone = true; waiting = false; ticket(); bubble(VARYA_LATE); saveWip(); setTimeout(varyaGone, 2600); }; }
 setInterval(() => {
   if (!varyaHere() || order.gone || order.served) return;
@@ -11114,6 +11125,7 @@ const CITYMP = (() => {
   return { start, stop, send, layers };
 })();
 
+const townTea = () => !!(S.varya && S.varya.fd === S.day.n - 1);   // mittens lie on the map only when Варя had her tea yesterday
 const townOk = () => winterOn() && typeof xmOn === 'function' && xmOn() && !!S.day && S.day.phase === 'morning';
 const winterMap = {
   "W": 1888,
@@ -12918,7 +12930,7 @@ const enterWinter = (() => {
   }
   animate(dt,Math.hypot(px-beforeX,py-beforeY),dx,dy);CITYMP.send(px,py,row,flip,walking)
   for(const p of prizes){
-   if(S.town.taken.includes(p.id)||Math.hypot(p.x-px,p.y-py)>13)continue
+   if(!townTea()||S.town.taken.includes(p.id)||Math.hypot(p.x-px,p.y-py)>13)continue
    S.town.taken.push(p.id);mitAdd(p.value)
    $('townGain').textContent='+'+p.value;$('townGain').style.opacity=1
    clearTimeout(gainTimer);gainTimer=setTimeout(()=>$('townGain').style.opacity=0,850)
@@ -12986,7 +12998,7 @@ const enterWinter = (() => {
    }])
   }
   for(const p of prizes){
-   if(S.town.taken.includes(p.id)||p.x<cx-15||p.x>cx+W+15||p.y<cy-5||p.y>cy+H+30)continue
+   if(!townTea()||S.town.taken.includes(p.id)||p.x<cx-15||p.x>cx+W+15||p.y<cy-5||p.y>cy+H+30)continue
    const im=images[p.value===20?'gmitten':'mitten']
    layer.push([p.y,()=>{
    ctx.fillStyle='#44335340';ctx.beginPath();ctx.ellipse(p.x,p.y+1,9,2,0,0,Math.PI*2);ctx.fill()
