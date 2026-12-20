@@ -1,0 +1,14 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Кафе Понос</title><style>html,body{margin:0;height:100%;background:#F4C9A8;display:grid;place-items:center;font:800 28px system-ui,sans-serif;color:#6B3A26}</style>
+<script src="config.js"></script></head><body>Кафе Понос…
+<script>
+(async () => {
+  const R = ""; let n = 0;
+  if (true) try {
+    const C = window.FB_CONFIG, u = C.emulator ? `http://${C.emulator}:9000/release.json?ns=${C.databaseURL.split("//")[1].split(".")[0]}` : `${C.databaseURL}/release.json`;
+    n = +(await (await fetch(u, { cache: "no-store" })).json()) || 0;
+  } catch (e) {}
+  if (!n) try { n = (await (await fetch(R + "latest.json", { cache: "no-store" })).json()).build; } catch (e) {}
+  location.replace(`${R}game-${n}.html?w=main` + location.hash);
+})();
+</script></body></html>
