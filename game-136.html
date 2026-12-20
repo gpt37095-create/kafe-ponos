@@ -2274,7 +2274,7 @@ const ROUND_PIECES = ["banana", "cherry"];
 /* ---------- save ---------- */
 // v3 keeps its own save; on the first start it takes coins and stock from v2
 // v63: several accounts (profiles) on one device; p0 keeps the old save key so old saves stay
-const BUILD = 135;
+const BUILD = 136;
 // v64: on the plain website (GitHub Pages) accounts, cloud and admin go through Firebase; on claude.ai through claude.use
 const FBMODE = !!(window.FB && window.FB_CONFIG);
 const WORLD = (new URLSearchParams(location.search).get("w") || "main").replace(/[^a-z0-9]/g, "") || "main";
@@ -11197,6 +11197,29 @@ const CITYMP = (() => {
   }
   return { start, stop, send, layers };
 })();
+
+/* ---------- 20.12: winter background music = the user's ElevenLabs track (10 min loop) instead of the synth loop ---------- */
+const WMUS = { el: null, fade: 0, vol: .32 };
+function wmusFade(to, ms, done) {
+  const a = WMUS.el; if (!a) return; clearInterval(WMUS.fade);
+  const from = a.volume, t0 = Date.now();
+  WMUS.fade = setInterval(() => { const k = Math.min(1, (Date.now() - t0) / ms); a.volume = Math.max(0, Math.min(1, from + (to - from) * k)); if (k >= 1) { clearInterval(WMUS.fade); if (done) done(); } }, 50);
+}
+{ const ms = musicStart, mx = musicStop;
+  musicStart = function () {
+    if (!winterOn()) return ms();
+    if (S.musicOff || S.sndOff) return;
+    if (!WMUS.el) { WMUS.el = new Audio("assets/music_winter1.mp3"); WMUS.el.loop = true; WMUS.el.preload = "auto"; }
+    const a = WMUS.el; if (!a.paused && WMUS.on) return;
+    WMUS.on = true; a.volume = 0; const p = a.play(); if (p && p.catch) p.catch(() => { WMUS.on = false; });
+    wmusFade(WMUS.vol, 2000);
+  };
+  musicStop = function () {
+    mx();
+    if (!WMUS.el || !WMUS.on) return; WMUS.on = false;
+    wmusFade(0, 400, () => { if (!WMUS.on) WMUS.el.pause(); });
+  };
+}
 
 const townTea = () => !!(S.varya && S.varya.fd === S.day.n - 1);   // mittens lie on the map only when Варя had her tea yesterday
 const townOk = () => winterOn() && typeof xmOn === 'function' && xmOn() && !!S.day && S.day.phase === 'morning';
