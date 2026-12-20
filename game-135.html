@@ -1940,6 +1940,14 @@ body.at-work #saveIco { top: 300px; }   /* v64: under the tray ticket, not on to
 @keyframes msPop { from { opacity: 0; transform: translateY(4px); } }
 .msaid { visibility: hidden !important; }
 #jtHint.msaid, #ptHint.msaid { visibility: visible !important; } #jtHint.msaid span, #ptHint.msaid span { display: none; }
+
+#kpTr { position: absolute; inset: 0; z-index: 400; background: rgba(20,14,10,.72); display: flex; align-items: center; justify-content: center; }
+#kpTr .box { width: 760px; background: #fff6e6; border-radius: 22px; padding: 26px 30px; box-shadow: 0 10px 40px #0008; font: 600 26px/1.35 system-ui, sans-serif; color: #4a2e1c; }
+#kpTr textarea { width: 100%; height: 150px; margin: 14px 0; font: 16px/1.3 monospace; border-radius: 12px; border: 2px solid #d8b98f; padding: 10px; box-sizing: border-box; }
+#kpTr .row { display: flex; gap: 14px; justify-content: flex-end; }
+#kpTr button { font: 700 26px system-ui, sans-serif; padding: 12px 26px; border-radius: 14px; border: 0; background: #e9d6b8; color: #4a2e1c; }
+#kpTr button.go { background: #e8742e; color: #fff; }
+#kpTr .err { color: #b3261e; min-height: 1.3em; }
 </style>
 
 <div id="stage">
@@ -2125,7 +2133,7 @@ body.at-work #saveIco { top: 300px; }   /* v64: under the tray ticket, not on to
       <h1>Кафе Понос</h1><p class="bSub">село Молочное</p>
       <div id="bootLoad"><div class="bBar"><i id="bootBar"></i></div><p id="bootPct">Загрузка…</p></div>
       <div id="bootName" class="bCard" hidden><h2 id="bootNameH">Новый аккаунт</h2><p>Как тебя зовут? Так тебя будут звать мэр и гости.</p><input id="bootNameIn" maxlength="16" autocomplete="off" placeholder="Имя"><button class="bBtn go" id="bootNameOk">Создать</button><button class="bBtn" id="bootNameBack" hidden>Назад</button></div>
-      <div id="bootMenu" class="bCard" hidden><p id="bootHi"></p><button class="bBtn go" id="bootPlay">Играть</button><button class="bBtn" id="bootNew">Новая игра</button><button class="bBtn" id="bootAddAcc">Создать новый аккаунт</button><div class="bRow"><button class="bBtn" id="bootRen">Сменить имя</button><button class="bBtn" id="bootOut">Выйти</button></div><button class="bBtn ownerOnly" id="bootAdm">Админ-панель</button><button class="bBtn" id="bootClaim" hidden>Я хозяин игры</button><p id="bootNet" hidden></p></div>
+      <div id="bootMenu" class="bCard" hidden><p id="bootHi"></p><button class="bBtn go" id="bootPlay">Играть</button><button class="bBtn" id="bootNew">Новая игра</button><button class="bBtn" id="bootAddAcc">Создать новый аккаунт</button><div class="bRow"><button class="bBtn" id="bootRen">Сменить имя</button><button class="bBtn" id="bootOut">Выйти</button></div><button class="bBtn" id="bootExp">Перенести на сайт</button><button class="bBtn" id="bootImp">Загрузить прогресс</button><button class="bBtn ownerOnly" id="bootAdm">Админ-панель</button><button class="bBtn" id="bootClaim" hidden>Я хозяин игры</button><p id="bootNet" hidden></p></div>
       <div id="bootLogin" class="bCard" hidden><h2 id="lgH">Вход</h2><input id="lgName" maxlength="16" autocomplete="username" placeholder="Имя"><input id="lgPass" type="password" maxlength="40" autocomplete="current-password" placeholder="Пароль"><p id="lgErr"></p><button class="bBtn go" id="lgGo">Войти</button><button class="bBtn" id="lgSwap">Создать новый аккаунт</button></div>
       <div id="bootAcc" class="bCard" hidden><h2>Кто играет?</h2><div id="bootAccList"></div><button class="bBtn go" id="bootAccNew">+ Создать новый аккаунт</button></div>
     </div>
@@ -2266,7 +2274,7 @@ const ROUND_PIECES = ["banana", "cherry"];
 /* ---------- save ---------- */
 // v3 keeps its own save; on the first start it takes coins and stock from v2
 // v63: several accounts (profiles) on one device; p0 keeps the old save key so old saves stay
-const BUILD = 134;
+const BUILD = 135;
 // v64: on the plain website (GitHub Pages) accounts, cloud and admin go through Firebase; on claude.ai through claude.use
 const FBMODE = !!(window.FB && window.FB_CONFIG);
 const WORLD = (new URLSearchParams(location.search).get("w") || "main").replace(/[^a-z0-9]/g, "") || "main";
@@ -3889,7 +3897,7 @@ function glassHTML(g) {
 
 // winter (piece 4а, 11.12): guests in the user's Gemini hats and scarves. The winter picture has an empty margin
 // (18% of the height on top for the hat, 10% at each side for the scarf), so it is shown taller and higher and stays centred.
-const WINTER_TEST = true;   // «Тест»: winter is on now; for the release it goes by the date (18.12–17.01)
+const WINTER_TEST = false;   // «Тест»: winter is on now; for the release it goes by the date (18.12–17.01)
 function winterOn() { if (WINTER_TEST) return true; const d = new Date(), m = d.getMonth(), n = d.getDate(); return (m === 11 && n >= 18) || (m === 0 && n <= 17); }
 const W_GUESTS = ["grandma", "g_beekeeper", "g_milkmaid", "g_fisher", "g_postwoman", "g_boy", "g_kidgirl", "g_tractor", "g_librarian", "g_painter", "g_tourist", "g_forester", "g_guy", "g_girl", "g_curlers", "g_inventor", "g_dino", "g_biker", "g_teen", "g_fireman", "g_runner", "g_musician", "g_doctor"], W_PT = .18;
 function guestPic(gi, g) {
@@ -9818,6 +9826,7 @@ setInterval(() => {
 // a reload in the middle of her visit: the right picture and the right buttons
 function varyaRestore() {
   if (!varyaHere()) return false;
+  if (order.served || order.gone) { varyaGone(); return true; }   // the page was reloaded while she was saying goodbye: she has already gone
   setTimeout(varyaTalk, 450); return true;
 }
 
@@ -9965,6 +9974,66 @@ function restoreCut() {
   } catch (e) {}
 }
 restoreCut();
+
+
+/* ----- 20.12: progress transfer claude.ai → site (code with the whole save, gzip + base64) ----- */
+async function kpPack(str) {
+  try { const buf = await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+    const u = new Uint8Array(buf); let b = ""; for (let i = 0; i < u.length; i += 8192) b += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return "KP1:" + btoa(b); }
+  catch (e) { return "KP0:" + btoa(unescape(encodeURIComponent(str))); }
+}
+async function kpUnpack(code) {
+  code = String(code || "").replace(/\s+/g, "");
+  if (code.startsWith("KP0:")) return decodeURIComponent(escape(atob(code.slice(4))));
+  if (!code.startsWith("KP1:")) throw new Error("code");
+  const bin = atob(code.slice(4)), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+}
+function kpBox(text, ta, btns) {
+  const old = $("kpTr"); if (old) old.remove();
+  const w = document.createElement("div"); w.id = "kpTr"; const b = document.createElement("div"); b.className = "box";
+  const p = document.createElement("div"); p.textContent = text; b.appendChild(p);
+  const t = document.createElement("textarea"); t.hidden = !ta; b.appendChild(t);
+  const er = document.createElement("div"); er.className = "err"; b.appendChild(er);
+  const r = document.createElement("div"); r.className = "row";
+  btns.forEach(([l, f, go]) => { const x = document.createElement("button"); x.textContent = l; if (go) x.className = "go"; x.onclick = () => f(t, er, x); r.appendChild(x); });
+  b.appendChild(r); w.appendChild(b); w.addEventListener("pointerdown", e => e.stopPropagation()); w.addEventListener("keydown", e => e.stopPropagation());
+  $("stage").appendChild(w); return t;
+}
+const kpClose = () => { const x = $("kpTr"); if (x) x.remove(); };
+async function kpExport() {
+  save(); const code = await kpPack(JSON.stringify(S));
+  const t = kpBox("Скопируй этот код. На сайте войди в свой аккаунт, нажми «Загрузить прогресс» и вставь его.", true, [
+    ["Скопировать", async (t, er) => { let ok = false; try { await navigator.clipboard.writeText(code); ok = true; } catch (e) {}
+        if (!ok) { t.focus(); t.select(); try { ok = document.execCommand("copy"); } catch (e) {} }
+        er.style.color = ok ? "#2e7d32" : ""; er.textContent = ok ? "Скопировано" : "Не получилось, выдели код пальцем и скопируй"; }, true],
+    ["Закрыть", kpClose]]);
+  t.value = code; t.readOnly = true;
+}
+async function kpImport(code) {   // returns the save object, throws on a bad code
+  const o = JSON.parse(await kpUnpack(code));
+  if (!o || typeof o !== "object" || !o.day || typeof o.coins !== "number") throw new Error("save");
+  return o;
+}
+async function kpApply(o) {
+  if (S.pname) o.pname = S.pname;               // the name of the account on the site stays
+  o.savedAt = Date.now(); const json = JSON.stringify(o);
+  try { RESETTING = true; localStorage.setItem(SAVE, json); } catch (e) {}
+  try { const d = cloudDoc(); if (d) await Promise.race([d.set({ json, at: o.savedAt, day: o.day ? o.day.n : 0 }), new Promise(r => setTimeout(r, 6000))]); } catch (e) {}
+  location.reload();
+}
+function kpImportShow() {
+  let got = null;
+  kpBox("Вставь сюда код из старой игры на claude.ai (там кнопка «Перенести на сайт»).", true, [
+    ["Отмена", kpClose],
+    ["Загрузить", async (t, er, btn) => {
+      if (got) { btn.disabled = true; er.style.color = ""; er.textContent = "Загружаю…"; await kpApply(got); return; }
+      try { got = await kpImport(t.value); } catch (e) { er.textContent = "Код не подходит. Скопируй его целиком ещё раз."; return; }
+      er.style.color = "#4a2e1c"; er.textContent = `В коде: день ${got.day.n || 1}, монет ${got.coins}. Прогресс этого аккаунта заменится. Нажми «Загрузить» ещё раз.`; t.readOnly = true; }, true]]);
+}
+$("bootExp").hidden = FBMODE; $("bootImp").hidden = !FBMODE;
+$("bootExp").onclick = () => { beep([660], .04, "triangle", .04); kpExport(); };
+$("bootImp").onclick = () => { beep([660], .04, "triangle", .04); kpImportShow(); };
 
 /* ----- start ----- */
 const restored = restoreWip();
@@ -10643,7 +10712,7 @@ function drawTins() {
 }
 setInterval(drawTins, 400);
 /* ---------- 12.12: advent calendar (14 doors 18.12–31.12) + free pass (15 steps by points) in one phone app ---------- */
-const ADV_TEST = true;                  // «Тест»: the calendar starts on 18.12 at once (6 days ahead of the real date); release: false
+const ADV_TEST = false;                  // «Тест»: the calendar starts on 18.12 at once (6 days ahead of the real date); release: false
 const ADV_XP_DISH = 60;                  // points for every dish served
 const ADV_COST = [15, 15, 25, 25, 35, 35, 45, 45, 55, 55, 65, 65, 75, 75, 90].map(x => x * 20);   // points for each step of the pass
 const ADV_BUILT = { gingerbread: false, caramelApple: false };   // the recipes that are not in the game yet: their cards stay closed until they are
