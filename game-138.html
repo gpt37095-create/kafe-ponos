@@ -2274,7 +2274,7 @@ const ROUND_PIECES = ["banana", "cherry"];
 /* ---------- save ---------- */
 // v3 keeps its own save; on the first start it takes coins and stock from v2
 // v63: several accounts (profiles) on one device; p0 keeps the old save key so old saves stay
-const BUILD = 137;
+const BUILD = 138;
 // v64: on the plain website (GitHub Pages) accounts, cloud and admin go through Firebase; on claude.ai through claude.use
 const FBMODE = !!(window.FB && window.FB_CONFIG);
 const WORLD = (new URLSearchParams(location.search).get("w") || "main").replace(/[^a-z0-9]/g, "") || "main";
@@ -10716,7 +10716,8 @@ const ADV_TEST = false;                  // «Тест»: the calendar starts on
 const ADV_XP_DISH = 60;                  // points for every dish served
 const ADV_COST = [15, 15, 25, 25, 35, 35, 45, 45, 55, 55, 65, 65, 75, 75, 90].map(x => x * 20);   // points for each step of the pass
 const ADV_BUILT = { gingerbread: false, caramelApple: false };   // the recipes that are not in the game yet: their cards stay closed until they are
-const advReal = () => { const n = new Date(); return n.getMonth() === 11 ? n.getDate() : n.getMonth() === 0 ? 31 + n.getDate() : 0; };
+const advReal = () => { const n = new Date(Date.now() - 12 * 3600e3);   // the calendar day changes at 12:00, not at midnight
+   return n.getMonth() === 11 ? n.getDate() : n.getMonth() === 0 ? 31 + n.getDate() : 0; };
 const advOff0 = () => 20 - advReal();   // «Тест»: today is door 1
 S.adv = S.adv || {}; S.adv.cal = S.adv.cal || {}; S.adv.got = S.adv.got || {}; S.adv.flags = S.adv.flags || {}; S.adv.xp = S.adv.xp || 0;
 if (S.adv.off === undefined) S.adv.off = ADV_TEST ? advOff0() : 0;
