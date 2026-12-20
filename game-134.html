@@ -2266,7 +2266,7 @@ const ROUND_PIECES = ["banana", "cherry"];
 /* ---------- save ---------- */
 // v3 keeps its own save; on the first start it takes coins and stock from v2
 // v63: several accounts (profiles) on one device; p0 keeps the old save key so old saves stay
-const BUILD = 133;
+const BUILD = 134;
 // v64: on the plain website (GitHub Pages) accounts, cloud and admin go through Firebase; on claude.ai through claude.use
 const FBMODE = !!(window.FB && window.FB_CONFIG);
 const WORLD = (new URLSearchParams(location.search).get("w") || "main").replace(/[^a-z0-9]/g, "") || "main";
@@ -10652,8 +10652,9 @@ const advOff0 = () => 20 - advReal();   // «Тест»: today is door 1
 S.adv = S.adv || {}; S.adv.cal = S.adv.cal || {}; S.adv.got = S.adv.got || {}; S.adv.flags = S.adv.flags || {}; S.adv.xp = S.adv.xp || 0;
 if (S.adv.off === undefined) S.adv.off = ADV_TEST ? advOff0() : 0;
 if (ADV_TEST && !S.adv.t17) { S.adv.t17 = 1; S.adv.off = advOff0(); }   // test saves: the calendar starts today, not on the day it was first opened
-const advIdx = () => { const d = advReal() + (S.adv.off || 0) - 20; return d < 0 ? 0 : d <= 13 ? d + 1 : 15; };
-const advLo = () => advIdx();
+const advD = () => advReal() + (S.adv.off || 0) - 20;   // 0 = 20.12, the release day
+const advIdx = () => { const d = advD(); return d < 0 ? 0 : d === 0 ? 2 : d <= 10 ? d + 2 : d === 11 ? 14 : 15; };   // 20.12: doors 1 (gift) + 2 (3 game days); then one door a day; 31.12: doors 13 (3 game days) + 14 (gift)
+const advLo = () => { const d = advD(); return d === 0 ? 1 : d === 11 ? 13 : advIdx(); };
 const advOkDoor = k => k === 1 || (k === 14 ? !!S.adv.cal[13] : advDd() >= 3);             // 1..14 = which door is open today; ≥15 the calendar is over
 const advHutAdd = (pl, nl) => { S.hut = S.hut || { pl: 0, nl: 0 }; S.hut.pl = Math.min(HUT_PL, (S.hut.pl || 0) + pl); S.hut.nl = Math.min(HUT_NL, (S.hut.nl || 0) + nl); };
 const advRec = (...keys) => () => { keys.forEach(k => { if (!S.own.includes(k)) S.own.push(k); }); if (typeof drawTea === "function") drawTea(); if (typeof applyLocks === "function") applyLocks(); };
@@ -11069,6 +11070,9 @@ XM_ITEMS.push({ g: "tea", id: "sugarbowl", name: "Сахарница", price: 70
   desc: "Сахарница встаёт на стол у чая. Сахар берёшь ложкой из неё. Гости начинают просить чай с сахаром и платят на 8 монет больше.",
   have: () => !!S.xm.own.sugarbowl, need: () => teaOwned() ? null : "Сначала нужен рецепт чая",
   buy: () => { S.xm.own.sugarbowl = true; if (typeof drawTea === "function") drawTea(); } });
+
+/* 20.12 evening: on the release day door 2 opens the same day; game days already played today were counted under door 1 */
+if (S.adv && S.adv.dd && advD() === 0 && S.adv.dd[1] && !S.adv.dd[2]) { S.adv.dd[2] = S.adv.dd[1]; save(); }
 
 
 /* ---------- w9mp: other players in the city (only on the site with Firebase; on claude.ai every call does nothing) ---------- */
