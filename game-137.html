@@ -2274,7 +2274,7 @@ const ROUND_PIECES = ["banana", "cherry"];
 /* ---------- save ---------- */
 // v3 keeps its own save; on the first start it takes coins and stock from v2
 // v63: several accounts (profiles) on one device; p0 keeps the old save key so old saves stay
-const BUILD = 136;
+const BUILD = 137;
 // v64: on the plain website (GitHub Pages) accounts, cloud and admin go through Firebase; on claude.ai through claude.use
 const FBMODE = !!(window.FB && window.FB_CONFIG);
 const WORLD = (new URLSearchParams(location.search).get("w") || "main").replace(/[^a-z0-9]/g, "") || "main";
@@ -11199,7 +11199,7 @@ const CITYMP = (() => {
 })();
 
 /* ---------- 20.12: winter background music = the user's ElevenLabs track (10 min loop) instead of the synth loop ---------- */
-const WMUS = { el: null, fade: 0, vol: .32 };
+const WMUS = { el: null, fade: 0, vol: .32, src: "assets/music_winter1.mp3" };
 function wmusFade(to, ms, done) {
   const a = WMUS.el; if (!a) return; clearInterval(WMUS.fade);
   const from = a.volume, t0 = Date.now();
@@ -11209,7 +11209,7 @@ function wmusFade(to, ms, done) {
   musicStart = function () {
     if (!winterOn()) return ms();
     if (S.musicOff || S.sndOff) return;
-    if (!WMUS.el) { WMUS.el = new Audio("assets/music_winter1.mp3"); WMUS.el.loop = true; WMUS.el.preload = "auto"; }
+    if (!WMUS.el) { WMUS.el = new Audio(WMUS.src); WMUS.el.loop = true; WMUS.el.preload = "auto"; }
     const a = WMUS.el; if (!a.paused && WMUS.on) return;
     WMUS.on = true; a.volume = 0; const p = a.play(); if (p && p.catch) p.catch(() => { WMUS.on = false; });
     wmusFade(WMUS.vol, 2000);
@@ -11219,6 +11219,15 @@ function wmusFade(to, ms, done) {
     if (!WMUS.el || !WMUS.on) return; WMUS.on = false;
     wmusFade(0, 400, () => { if (!WMUS.on) WMUS.el.pause(); });
   };
+}
+// the city has its own track; back in the cafe the cafe track goes on
+function wmusCity(on) {
+  const src = on ? "assets/music_city1.mp3" : "assets/music_winter1.mp3";
+  if (WMUS.src === src) return; WMUS.src = src;
+  const a = WMUS.el; if (!a) return;
+  const wasOn = WMUS.on;
+  const go = () => { a.src = src; a.load(); if (wasOn && !S.musicOff && !S.sndOff) { WMUS.on = false; musicStart(); } };
+  if (wasOn) { WMUS.on = false; wmusFade(0, 300, go); } else go();
 }
 
 const townTea = () => !!(S.varya && S.varya.fd === S.day.n - 1);   // mittens lie on the map only when Варя had her tea yesterday
@@ -12891,7 +12900,7 @@ const enterWinter = (() => {
  $('cafeBack').onclick=()=>confirmReturn(true)
  $('townNo').onclick=()=>confirmReturn(false)
  $('townYes').onclick=()=>{
-  CITYMP.stop();session++;cancelAnimationFrame(raf);reset();root.hidden=true;dialog.hidden=true
+  CITYMP.stop();wmusCity(false);session++;cancelAnimationFrame(raf);reset();root.hidden=true;dialog.hidden=true
   document.body.classList.remove('inTown');$('hud').inert=false
   drawDayBar();$('visitTown').focus({preventScroll:true})
  }
@@ -13153,7 +13162,7 @@ const enterWinter = (() => {
   const labels=card.querySelectorAll('span')
   labels[0].textContent=S.hut.pl+'/'+HUT_PL;labels[1].textContent=S.hut.nl+'/'+HUT_NL
   card.style.setProperty('--pct',hutPct()+'%')
-  $('winterLoad').hidden=true;ready=true;last=performance.now();render();raf=requestAnimationFrame(loop);CITYMP.start()
+  $('winterLoad').hidden=true;ready=true;last=performance.now();render();raf=requestAnimationFrame(loop);CITYMP.start();wmusCity(true)
  }
  return enter
 })()
