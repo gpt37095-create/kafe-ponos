@@ -2274,7 +2274,7 @@ const ROUND_PIECES = ["banana", "cherry"];
 /* ---------- save ---------- */
 // v3 keeps its own save; on the first start it takes coins and stock from v2
 // v63: several accounts (profiles) on one device; p0 keeps the old save key so old saves stay
-const BUILD = 139;
+const BUILD = 140;
 // v64: on the plain website (GitHub Pages) accounts, cloud and admin go through Firebase; on claude.ai through claude.use
 const FBMODE = !!(window.FB && window.FB_CONFIG);
 const WORLD = (new URLSearchParams(location.search).get("w") || "main").replace(/[^a-z0-9]/g, "") || "main";
@@ -3424,6 +3424,13 @@ function cloudAsk(c) {
   no.onclick = () => { box.remove(); cloudReady = true; save(); };
 }
 const FBS = { ready: !FBMODE, user: null, owner: undefined, release: 0, app: null, auth: null, db: null };
+function fbNameOf(u) {   // v140: the login name back from the hidden e-mail (letters come back lower-case, so a typed name is preferred)
+  const p = (PROF.list || []).find(x => x.id === u.uid); if (p && p.name) return p.name;
+  const m = /^k([a-z2-7]+)@kafe-ponos\.game$/.exec(u.email || ""); if (!m) return "";
+  let bits = 0, val = 0; const out = [], A = "abcdefghijklmnopqrstuvwxyz234567";
+  for (const ch of m[1]) { val = ((val << 5) | A.indexOf(ch)) & 0xffff; bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } }
+  try { const s = new TextDecoder().decode(new Uint8Array(out)).trim().slice(0, 16); return s.charAt(0).toUpperCase() + s.slice(1); } catch (e) { return ""; }
+}
 function fbEmail(name) {   // the login name becomes a hidden e-mail: nobody needs a real address
   const bytes = new TextEncoder().encode(name.trim().toLowerCase().replace(/\s+/g, " ")), A = "abcdefghijklmnopqrstuvwxyz234567";
   let bits = 0, val = 0, out = "";
@@ -3524,7 +3531,7 @@ function fbNet(u) {
         const c = await rd(cloudDoc());
         const mine = played(JSON.stringify({ served: S.served, day: S.day, fame: S.fame }));
         if (c && c.json && (LOCAL_EMPTY || (!S.served && played(c.json) > mine))) { load(SAVE, c.json); return; }
-        if (c && c.json && ((c.at || 0) > (S.savedAt || 0) + 60000 || played(c.json) > mine + 3)) cloudAsk(c);
+        if (c && c.json && ((c.at || 0) > (S.savedAt || 0) + 60000 || played(c.json) > mine + 3)) { if (FBMODE) { load(SAVE, c.json); return; } cloudAsk(c); }   // v140: on the site the better (newer / further) save wins, nobody is asked
         else { cloudReady = true; save(); }
         break;
       } catch (e) { await new Promise(r => setTimeout(r, 1500)); }
@@ -3897,7 +3904,7 @@ function glassHTML(g) {
 
 // winter (piece 4а, 11.12): guests in the user's Gemini hats and scarves. The winter picture has an empty margin
 // (18% of the height on top for the hat, 10% at each side for the scarf), so it is shown taller and higher and stays centred.
-const WINTER_TEST = false;   // «Тест»: winter is on now; for the release it goes by the date (18.12–17.01)
+const WINTER_TEST = true;   // «Тест»: winter is on now; for the release it goes by the date (18.12–17.01)
 function winterOn() { if (WINTER_TEST) return true; const d = new Date(), m = d.getMonth(), n = d.getDate(); return (m === 11 && n >= 18) || (m === 0 && n <= 17); }
 const W_GUESTS = ["grandma", "g_beekeeper", "g_milkmaid", "g_fisher", "g_postwoman", "g_boy", "g_kidgirl", "g_tractor", "g_librarian", "g_painter", "g_tourist", "g_forester", "g_guy", "g_girl", "g_curlers", "g_inventor", "g_dino", "g_biker", "g_teen", "g_fireman", "g_runner", "g_musician", "g_doctor"], W_PT = .18;
 function guestPic(gi, g) {
@@ -10092,6 +10099,7 @@ function bootMenu() {
     if (!FBS.user) { lgShow(lgMode); return; }
     $("bootClaim").hidden = FBS.owner !== null;
   } else if (PROF.out) { bootAccDraw(); bootShow("bootAcc"); return; }
+  if (FBMODE && FBS.user && !S.pname) { const nm = fbNameOf(FBS.user); if (nm) { S.pname = nm; save(); } }   // v140: on the site the name is the login name, never asked
   if (!S.pname) { bootNameShow("first"); return; }
   bootShow("bootMenu"); netLine();
   const fresh = S.tut === 0 && !S.served;
@@ -10712,7 +10720,7 @@ function drawTins() {
 }
 setInterval(drawTins, 400);
 /* ---------- 12.12: advent calendar (14 doors 18.12–31.12) + free pass (15 steps by points) in one phone app ---------- */
-const ADV_TEST = false;                  // «Тест»: the calendar starts on 18.12 at once (6 days ahead of the real date); release: false
+const ADV_TEST = true;                  // «Тест»: the calendar starts on 18.12 at once (6 days ahead of the real date); release: false
 const ADV_XP_DISH = 60;                  // points for every dish served
 const ADV_COST = [15, 15, 25, 25, 35, 35, 45, 45, 55, 55, 65, 65, 75, 75, 90].map(x => x * 20);   // points for each step of the pass
 const ADV_BUILT = { gingerbread: false, caramelApple: false };   // the recipes that are not in the game yet: their cards stay closed until they are
