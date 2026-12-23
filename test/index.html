@@ -8,7 +8,7 @@
     const C = window.FB_CONFIG, u = C.emulator ? `http://${C.emulator}:9000/release.json?ns=${C.databaseURL.split("//")[1].split(".")[0]}` : `${C.databaseURL}/release.json`;
     n = +(await (await fetch(u, { cache: "no-store" })).json()) || 0;
   } catch (e) {}
-  if (!n) try { n = (await (await fetch(R + "latest.json", { cache: "no-store" })).json()).build; } catch (e) {}
+  if (!n) try { const v = await (await fetch(R + "latest.json", { cache: "no-store" })).json(); n = v.test || v.build; } catch (e) {}
   location.replace(`${R}gamet-${n}.html?w=test` + location.hash);
 })();
 </script></body></html>
