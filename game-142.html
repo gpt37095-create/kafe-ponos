@@ -2030,14 +2030,14 @@ body.at-work #saveIco { top: 300px; }   /* v64: under the tray ticket, not on to
       <div id="stoveHint"></div>
       <div id="dnHint"></div>
       <img id="fstove" src="assets/stove.webp" alt="Вторая плита">
-      <img id="fburner" src="assets/burner_hot.webp" alt="">
+      <img id="fburner" src="assets/burner_hot.webp" alt=""><img id="fLit" class="nklit" alt="" hidden>
       <img id="fknob" src="assets/knob.webp?v=2" alt="Ручка второй плиты">
       <div id="kazBox"><img id="kazImg" src="assets/kazan.webp" alt="Казан"><i id="kazDark"></i></div>
       <div id="millBox"><img id="millImg" src="assets/mill.webp" alt="Мельница"><img id="millSugar" src="assets/mill_sugar.webp" alt="" hidden><img id="millFront" src="assets/mill_front.webp" alt=""><img id="crankImg" src="assets/crank_arm.webp" alt=""><img id="crankKnob" src="assets/crank_knob.webp" alt=""></div>
       <div id="boxStack" hidden><img src="assets/box_stack.webp" alt="Коробки"></div>
       <div id="glzBox"><div class="sign" id="glzSign">Глазурь</div><img src="assets/bowl.webp" alt="Миска для глазури"><div id="glzDip" hidden><i></i></div></div>
       <img id="stove" src="assets/stove.webp" alt="Плита">
-      <img id="burnerHot" src="assets/burner_hot.webp" alt="">
+      <img id="burnerHot" src="assets/burner_hot.webp" alt=""><img id="sLit" class="nklit" alt="" hidden>
       <img id="knob" src="assets/knob.webp?v=2" alt="Ручка плиты">
       <div id="potBox"><img id="potImg" src="assets/pot.webp" alt="Кастрюля"><img id="potWaterImg" src="assets/pot_water.webp" alt=""><img id="potTintImg" src="assets/pot_water.webp" alt=""><div id="potClip"></div></div>
       <button id="potDump" class="rbtn" hidden aria-label="Вылить"><svg viewBox="0 0 24 24"><g transform="rotate(34 9 7.5)"><path d="M1.5 7.5h15a7.5 6.5 0 0 1-15 0z" fill="#F6EEDD" stroke="#5A3324" stroke-width="1.7" stroke-linejoin="round"/><ellipse cx="9" cy="7.5" rx="7.5" ry="1.7" fill="#F2C46B" stroke="#5A3324" stroke-width="1.3"/></g><path d="M15.6 12.4c.5 1 .8 2 .8 3.2" stroke="#F2C46B" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M16.4 16.4c0 0 1.7 2.1 1.7 3a1.7 1.7 0 0 1-3.4 0c0-.9 1.7-3 1.7-3z" fill="#F2C46B" stroke="#5A3324" stroke-width="1.1"/><circle cx="13.4" cy="21.8" r="1.1" fill="#F2C46B" stroke="#5A3324" stroke-width="1"/></svg><span>Вылить</span></button>
@@ -2328,6 +2328,19 @@ function profMeta() {
 const LOW = 0.2, PASS_N = 6;
 var LOCAL_EMPTY = false;
 function snowOwned() { return !!(S && S.allOpen) || ((S && S.own) || []).includes("snowball:plain"); }
+var NK_C = null;      // the pictures of her pot with every dish in it, ready after nkMake()
+function nkOn(k) { try { return S.skins[k] === "nut" && (S.skinOwn.includes(k + ":nut") || !!S.inf); } catch (e) { return false; } }
+const nkName = u => u.replace(/^.*\/|\.webp.*$/g, "");
+function nkPot(u) { const c = NK_C && nkOn("pot") && NK_C[nkName(u)]; return c ? c + "#" + u : u; }              // a pot with its dish
+function nkFoodSrc(u) { const c = NK_C && nkOn("pot") && NK_C["f:" + nkName(u)]; return c ? c + "#" + u : u; }     // only the dish, laid over the pot
+function nkKnob() { return nkOn("stove") ? snp("nk_knob") : "assets/knob.webp?v=2"; }
+// the drink of the glintwein is a picture of its own over her pot: it gets cloudy, the red pot does not
+function nkGl(pic, fl) {
+  let e = document.getElementById("nkFood"); const c = NK_C && nkOn("pot") && pic && NK_C["f:" + pic];
+  if (!c) { if (e) e.hidden = true; return false; }
+  if (!e) { e = document.createElement("img"); e.id = "nkFood"; e.alt = ""; document.getElementById("potImg").after(e); }
+  if (!e.src.endsWith(c)) e.src = c; e.style.filter = fl; e.hidden = false; return true;
+}
 function snOn() { return false; }
 function snHTML() { return ""; }
 function snDrop() { }
@@ -7179,18 +7192,19 @@ const WATER_C = [205, 230, 240];
 function syrupColor(k) { const a = rgb(FRUITS[pot.f || "apple"].color); return `rgb(${a.map((v, i) => Math.round(WATER_C[i] + (v - WATER_C[i]) * k)).join(",")})`; }
 
 function drawPot() {
+  if (!(pot.kind === "gl" && pot.gl)) nkGl(null);
   if (pot.kind === "cr" && pot.cr) { crDraw(); return; }
   crClear();
   if (pot.kind === "gl" && pot.gl) { glDraw(); return; }
   glClear();
   const cooked = pot.stage === "done", jam = pot.kind === "jam";
-  $("potImg").src = `assets/${jam ? "jpot_" + pot.f + (pot.burnt ? "_burnt" : "") : cooked ? "var_pot_" + pot.f : pot.sugar ? "pot_sugar" : "pot"}.webp${jam && !pot.burnt ? "?v=2" : ""}`;
+  { const u = nkPot(`assets/${jam ? "jpot_" + pot.f + (pot.burnt ? "_burnt" : "") : cooked ? "var_pot_" + pot.f : pot.sugar ? "pot_sugar" : "pot"}.webp${jam && !pot.burnt ? "?v=2" : ""}`), pi = $("potImg"); if (pi.getAttribute("src") !== u) pi.src = u; }
   $("potImg").classList.toggle("burnti", jam && pot.burnt);
   const wa = Math.min(1, pot.water * 1.15);
   const wi = $("potWaterImg"); wi.hidden = cooked || jam; wi.style.opacity = wa.toFixed(2);
   // the water itself takes the fruit colour, stronger with every piece
   const ti = $("potTintImg"); ti.hidden = cooked || jam || !pot.f;
-  if (pot.f && !ti.src.endsWith(`pot_water_${pot.f}.webp?v=2`)) ti.src = `assets/pot_water_${pot.f}.webp?v=2`;
+  if (pot.f && !ti.src.endsWith(`pot_water_${pot.f}.webp?v=2`)) ti.src = nkFoodSrc(`assets/pot_water_${pot.f}.webp?v=2`);
   ti.style.opacity = (wa * (.3 + .7 * pot.n / POT_N)).toFixed(2);
   $("potDump").hidden = !(pot.stage === "prep" && (pot.sugar || pot.water > 0 || pot.n));
   $("knob").style.transform = `rotate(${pot.on ? 100 : 0}deg)`;
@@ -7291,7 +7305,7 @@ function openPotTop() {
   $("ptSyrup").style.setProperty("--c", syrupColor(.85));
   $("ptSyrup").dataset.f = pot.f;
   $("ptPot").classList.toggle("ph", !POT_TOP_IMG);
-  if (POT_TOP_IMG) $("ptPot").style.backgroundImage = `url(${POT_TOP_IMG})`;
+  if (POT_TOP_IMG) $("ptPot").style.backgroundImage = `url(${nkPot(POT_TOP_IMG)})`;
   topSpoon(null);
 }
 function closePotTop() { $("potTop").hidden = true; topFoams.forEach(f => f.el.remove()); topFoams = []; topFruits.forEach(f => f.el.remove()); topFruits = []; }
@@ -7414,7 +7428,7 @@ function jtSpoon(p) {
 function drawKnobT() { $("jtKnob").style.transform = `rotate(${Math.round(-130 + fire.power * 260)}deg)`; }
 function startJamCook() {
   clearInterval(jamTimer);
-  $("jamTop").hidden = false; $("jtPot").src = `assets/jpot_${pot.f}.webp?v=2`;
+  $("jamTop").hidden = false; $("jtPot").src = nkPot(`assets/jpot_${pot.f}.webp?v=2`);
   fire = { power: .5, heat: .5, push: 0, nextPush: performance.now() + 1500 };
   drawKnobT();
   let last = performance.now(), saveAt = last, smokeAt = 0, warned = false, ang = 0, t0 = last;
@@ -7433,7 +7447,7 @@ function startJamCook() {
     if (!cold && !hot) pot.left -= dt * 1000;            // the jam cooks only while the fire is in the green
     if (hot) pot.burn = Math.min(1, pot.burn + dt * (.25 + (fire.heat - HEAT_HI) * 2.2));
     else pot.burn = Math.max(0, pot.burn - dt * .12);
-    if (pot.burn >= 1 && !pot.burnt) { pot.burnt = true; jtSay("Пригорело!"); beep([200, 140], .15, "square", .04); $("jtPot").src = `assets/jpot_${pot.f}_burnt.webp`; }
+    if (pot.burn >= 1 && !pot.burnt) { pot.burnt = true; jtSay("Пригорело!"); beep([200, 140], .15, "square", .04); $("jtPot").src = nkPot(`assets/jpot_${pot.f}_burnt.webp`); }
     if (pot.burn > .6 && !warned) { warned = true; jtSay("Пригорает! Убавь огонь!"); beep([400, 300], .08, "triangle", .05); }
     if (pot.burn < .3) warned = false;
     if ((pot.burn > .45 || fire.heat > .85) && now > smokeAt) { smokeAt = now + 450 - pot.burn * 250; smoke(); }
@@ -8953,7 +8967,7 @@ REC_HOW.tea = ["Сними крышку с чайника, налей воду, 
 const teaAnyMug = f => TEA().slots.some(m => m && f(m));
 LESSONS.tea = { name: "Чай", tab: "tea", need: () => teaOwned(), steps: [
   { say: "Это чайный стол. Сначала вскипяти воду в чайнике." },
-  { say: "Сними крышку с чайника: перетащи её на плиту, в кружок.", el: $q("tKLid"), done: () => !TEA().k.lid || TEA().k.w > .5 },
+  { get say() { return `Сними крышку с чайника: перетащи её на ${nkOn("kettle") ? "стол" : "плиту"}, в кружок.`; }, el: $q("tKLid"), done: () => !TEA().k.lid || TEA().k.w > .5 },
   { say: "Выбери кувшин с водой в ящике внизу и зажми чайник, пока он не наполнится.", el: $q("pantryGrid"), done: () => TEA().k.w > .9 },
   { say: "Верни крышку на чайник: перетащи её обратно.", el: $q("tKLid"), done: () => TEA().k.lid },
   { say: "Поверни ручку плиты. Чайник закипит сам.", el: $q("tKnob"), done: () => TEA().k.on || TEA().k.temp >= 1 },
@@ -8970,7 +8984,7 @@ const TEA_HTML = `<div id="teaPg">
   <div id="tGauge" hidden><img class="g" src="assets/gauge.webp" alt="Таймер чая"><img id="tGNeedle" src="assets/gauge_needle.webp" alt=""></div>
   <div id="tCard"><b>Цвет чая</b><span><i id="tSw1"></i>чай</span><span><i id="tSw2"></i>крепкий</span></div>
   <img id="tStove" src="assets/stove.webp" alt="Плита для чайника">
-  <img id="tBurner" src="assets/burner_hot.webp" alt="">
+  <img id="tBurner" src="assets/burner_hot.webp" alt=""><img id="tLit" class="nklit" alt="" hidden>
   <img id="tKnob" src="assets/knob.webp?v=2" alt="Ручка плиты">
   <div id="tKettle"><img id="tKImg" src="assets/tea_kettle_open.webp" alt="Чайник"><i id="tKHole"><i id="tKWater"></i></i></div>
   <div id="tKSteam" class="tsteam"><i></i><i></i><i></i></div>
@@ -8989,7 +9003,7 @@ const TEA_HTML = `<div id="teaPg">
 </div>`;
 $("sworld").insertAdjacentHTML("beforeend", TEA_HTML);
 // where things stand (tea page coordinates; the page is 1408 × 768 like the stage)
-const T_KET = { x: 106.4, y: 260.4, w: 200 };                 // kettle box; its pictures are 400 px wide
+const T_KET = { x: 106.4, y: 260.4, w: 200, hx: .394, hy: .42, off: [57.6, 104.8] };                 // kettle box; its pictures are 400 px wide
 const T_POT = { x: 458, y: 398, w: 240.8, h: 173.7 };          // teapot box = the closed teapot picture (420 × 303)
 const T_KLID = { w: 91.5, on: { x: T_KET.x + 33, y: T_KET.y + 50 }, rest: { x: 238, y: 452 } };      // lid at (66, 100) of the 400 px kettle
 const T_PLID = { w: 100.9, on: { x: T_POT.x + 67.7, y: T_POT.y }, rest: { x: 700, y: 386 } };        // lid at (118, 0) of the 420 px teapot
@@ -9016,7 +9030,7 @@ function teaLayout() {
   const kf = !!S.allOpen || S.fame.t >= 7, kz = kf || snowOwned();      // the mill stands on the same page as the kazan
   TEA_X = kz ? 2816 : 1408; TAB.tea[1] = TEA_X;
   $("teaPg").style.left = TEA_X + "px";
-  ["fstove", "fburner", "fknob"].forEach(id => { const e = $(id); if (e) e.style.visibility = kf ? "" : "hidden"; });
+  ["fstove", "fburner", "fknob", "fLit"].forEach(id => { const e = $(id); if (e) e.style.visibility = kf ? "" : "hidden"; });
   SW = TEA_X + STAGE_W; $("stable").style.width = SW + "px";
   $("teaPg").hidden = !teaOwned();
   UPG.teapot.at = UPG.kettle.at = teaOwned() ? 0 : 99;
@@ -9154,11 +9168,11 @@ function teaWiggle(el) { el.classList.remove("twig"); void el.offsetWidth; el.cl
 let tPourW = null;
 function kettleWaterStart(e) {
   const T = TEA(), k = T.k;
-  if (k.lid) { tNo("Сначала сними крышку с чайника: перетащи её на плиту"); return; }
+  if (k.lid) { tNo(`Сначала сними крышку с чайника: перетащи её на ${nkOn("kettle") ? "стол" : "плиту"}`); return; }
   if (k.on) { tNo("Чайник греется"); return; }
   if (k.w >= .999) { toast("Чайник полный"); setWater(false); return; }
   if (S.stock.water <= 0.01) { tNo("Вода закончилась. Купи в магазине"); return; }
-  const r = stRect($("tKettle")), sx = r.x + r.w * .394 - 10, sy = r.y + r.h * .42 - 150;
+  const r = stRect($("tKettle")), sx = r.x + r.w * T_KET.hx - 10, sy = r.y + r.h * T_KET.hy - 150;
   ghost.className = "jug"; ghost.innerHTML = `<div class="jugi"><div class="jw"></div><img src="${img("water")}" alt=""></div>`;
   ghost.style.left = (sx + 112) + "px"; ghost.style.top = (sy + 30) + "px"; ghost.hidden = false; jugWater(); jsEl.classList.remove("milk");
   requestAnimationFrame(() => ghost.classList.add("tilt"));
@@ -9173,7 +9187,7 @@ function kettleWaterStart(e) {
       if (S.stock.water < use) { kettleWaterStop("Вода закончилась. Купи в магазине"); return; }
       if (k.w + a > 0) k.temp = k.temp * k.w / (k.w + a);   // cold water cools what was there
       S.stock.water -= use; k.w += a; jugWater(); drawTea();
-      jstream({ x: sx, y: sy, h: r.y + r.h * .42 - sy });
+      jstream({ x: sx, y: sy, h: r.y + r.h * T_KET.hy - sy });
       if (k.w >= .999) { k.w = 1; kettleWaterStop(); return; }
     }
     requestAnimationFrame(tick);
@@ -9203,7 +9217,8 @@ function kettleDragStart(e) {
   if (k.on) { tNo("Чайник греется"); return; }
   if (k.w < .05) { tNo("Чайник пустой. Налей воды"); return; }
   if (k.temp < 1) { tNo("Вода ещё не вскипела. Включи плиту"); return; }
-  teaGhost("tket", `<div class="tgw"><img src="assets/tea_kettle_open.webp" alt="">${k.lid ? `<img class="glid" src="assets/tea_kettle_lid.webp" alt="">` : ""}<i class="spout" style="left:97%;top:44%"></i></div>`, e);
+  if (nkOn("kettle")) teaGhost("tket", `<div class="tgw nk"><img src="${snp("nk_kettle")}" alt="">${k.lid ? `<img class="glid" src="${snp("nk_hat_on")}" alt="">` : ""}<i class="spout" style="left:98%;top:17%"></i></div>`, e);
+  else teaGhost("tket", `<div class="tgw"><img src="assets/tea_kettle_open.webp" alt="">${k.lid ? `<img class="glid" src="assets/tea_kettle_lid.webp" alt="">` : ""}<i class="spout" style="left:97%;top:44%"></i></div>`, e);
   $("tKettle").classList.add("away"); drawTea();
 }
 function teapotDragStart(e) {
@@ -9221,7 +9236,7 @@ function lidDragStart(which, e) {
   const T = TEA(), on = which === "k" ? T.k.lid : T.p.lid, L = which === "k" ? T_KLID : T_PLID;
   if (which === "k" && T.k.on && on) { tNo("Чайник греется. Крышку снимают, когда плита выключена"); return; }
   const el = $(which === "k" ? "tKLid" : "tPLid");
-  teaGhost("tlid", `<img src="${el.getAttribute("src")}" alt="" style="width:${L.w}px">`, e, { which, on });
+  teaGhost("tlid", `<img src="${which === "k" && nkOn("kettle") ? snp("nk_hat") : el.getAttribute("src")}" alt="" style="width:${L.w}px">`, e, { which, on });
   el.classList.add("away");
   const r = el.getBoundingClientRect();
   teaSpot(on ? L.rest : L.on, L.w, r.height / scale);
@@ -9312,7 +9327,7 @@ function teaPourMove() {
   requestAnimationFrame(teaPourTick);
 }
 function teaSnap(kind, tg) {
-  const off = kind === "tket" ? [57.6, 104.8] : [112.7, 96.3];
+  const off = kind === "tket" ? T_KET.off : [112.7, 96.3];
   ghost.style.left = (tg.x - off[0]) + "px"; ghost.style.top = (tg.y - 30 - off[1]) + "px";
 }
 // one step of pouring (a = mugs); true when this pour is over
@@ -10942,6 +10957,40 @@ body.inCarol #hud { visibility: hidden; }
 #snPile[hidden] { display: none; }
 #snPile::before { content: ""; position: absolute; inset: -16px -12px; }
 #snPile img { width: 100%; pointer-events: none; -webkit-user-drag: none; }
+
+/* ----- 24.12: the paid pack «Щелкунчик»: stove, pot, kettle ----- */
+.nkst #stove { left: 118.7px; top: 361px; width: 399.6px; }
+.nkst #knob { left: 290.7px; top: 515.9px; width: 55px; }
+.nkst #fstove { left: 1486.7px; top: 372px; width: 379.6px; }
+.nkst #fknob { left: 1650.1px; top: 519.2px; width: 52px; }
+.nkst #tStove { left: 23.6px; top: 386.8px; width: 319.7px; }
+.nkst #tKnob { left: 161.3px; top: 510.8px; width: 44px; }
+.nklit { position: absolute; z-index: 2; opacity: 0; transition: opacity .5s; pointer-events: none !important; }
+.nklit[hidden] { display: none; }
+.on + .nklit { opacity: 1; }
+#sLit { left: 159.4px; top: 479.4px; width: 319px; } #fLit { left: 1525.4px; top: 484.5px; width: 303px; } #tLit { left: 56.2px; top: 481.5px; width: 255.2px; }
+.nkst #burnerHot, .nkst #fburner, .nkst #tBurner { transform: translateY(-2px) scale(.945); }
+#nkFood { position: absolute; left: 0; bottom: 0; width: 300px; pointer-events: none; }
+#nkFood[hidden] { display: none; }
+#potTop.nk .crd { clip-path: circle(46.5%); }      /* without the steel ring round the cream */
+#potTop.nk #ptSyrup { transform: scale(.94); }
+.nkket #tKettle { left: 74px; top: 309.5px; width: 235px; height: 143.6px; }
+.nkket #tKettle img { width: 235px; }
+.nkket #tKHole { left: 28.2%; top: 6%; width: 38.2%; height: 11.4%; }
+.nkket #tKLid { width: 113.4px; }
+.nkket #tKSteam { left: 286px; top: 254px; }
+.nkket #tKSteam.lid { left: 176px; top: 240px; }
+#drag.tket .tgw.nk { width: 235px; }
+#drag.tket .tgw.nk > img.glid { left: 54.6px; top: -92.5px; width: 113.4px; }
+/* the card of the pack in the Рождественский магазин */
+#xmBig .bc.nkc { width: 1080px; grid-template-columns: 500px 1fr; }
+.nkpics { position: relative; height: 380px; }
+.nkpics img { position: absolute; filter: drop-shadow(0 10px 12px rgba(40,25,10,.25)); }
+.nkpics .a { left: 0; top: 178px; width: 300px; } .nkpics .b { left: 24px; top: 0; width: 230px; } .nkpics .c { left: 262px; top: 98px; width: 232px; } .nkpics .d { left: 317px; top: 7px; width: 112px; } .nkpics .e { left: 330px; top: 236px; width: 140px; }
+.nkrow { display: flex; gap: 12px; align-items: center; margin-top: 6px; }
+.nkrow input { width: 230px; height: 62px; box-sizing: border-box; border: 3px solid rgba(31,26,23,.22); border-radius: 18px; padding: 0 16px; font: 650 25px var(--g-font); color: var(--g-ink); background: #fff; text-transform: uppercase; outline: none; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
+.nkrow input:focus { border-color: var(--g-act); }
+.nkrow .xmBuy { margin-top: 0; }
 </style>
 <script>
 /* ======================= piece 4а of the winter (11–12.12): mittens, the Рождественский магазин =======================
@@ -11051,7 +11100,7 @@ const CAR_UPG = true;
 const xmHidden = it => (it.up && (!CAR_UPG || (it.lvl > 1 ? (S.car[it.up] || 0) < it.lvl - 1 : it.up !== "th" && (S.car[it.up] || 0) > 1))) || (it.tam && it.tam !== Math.min(4, (S.car && S.car.tam || 0) + 1)) || (it.id === "teapot3" && upLv("teapot") < 2) || (it.id === "kettle3" && upLv("kettle") < 2) || (it.id === "teapot2" && upLv("teapot") >= 2) || (it.id === "kettle2" && upLv("kettle") >= 2) || (it.id === "brush3" && !((S.xm.own.brush || 0) >= 1)) || (it.id === "brush2" && (S.xm.own.brush || 0) >= 1);
 const xmCanAfford = it => !!S.inf || S.mit >= it.price;
 // the red dot on the app: something new can be bought since the last look
-const xmSig = () => XM_ITEMS.filter(it => !it.info && !xmHave(it) && !it.multi && !xmLock(it) && xmCanAfford(it)).map(it => it.id).join(",");
+const xmSig = () => XM_ITEMS.filter(it => !it.info && !it.nk && !xmHave(it) && !it.multi && !xmLock(it) && xmCanAfford(it)).map(it => it.id).join(",");
 const xmDot = () => xmOn() && !!xmSig() && xmSig() !== S.xm.seen;
 
 const XM_HTML = `<section id="xmas" hidden aria-label="Рождественский магазин">
@@ -11066,13 +11115,14 @@ $("shop").insertAdjacentHTML("afterend", XM_HTML);
 function xmPriceHTML(it) {
   if (it.info) return `<span class="xmP">${hutPct()}% готово</span>`;
   if (xmHave(it)) return `<span class="xmP have">✓ Есть</span>`;
+  if (it.nk) return `<span class="xmP">По коду</span>`;
   const l = xmLock(it); if (l) return `<span class="xmP lock">${l}</span>`;
   return `<span class="xmP${xmCanAfford(it) ? "" : " poor"}">${S.inf ? "Взять" : it.price.toLocaleString("ru-RU")} ${S.inf ? "" : MIT_IMG}</span>`;
 }
 function xmCardHTML(it) {
   const cnt = it.multi ? `<small class="xmCnt">У тебя ${S.hut[it.multi]} из ${it.total}</small>` : "";
   return `<button class="xmCard${xmHave(it) ? " have" : ""}${!xmHave(it) && xmLock(it) ? " lock" : ""}" data-x="${it.id}">
-    <span class="pic"><img src="${it.up ? snp(it.img) : `assets/${it.imgf ? it.imgf() : it.img}.webp`}" alt=""></span><b>${it.name}</b>${cnt}${xmPriceHTML(it)}</button>`;
+    <span class="pic"><img src="${it.up || it.nk ? snp(it.img) : `assets/${it.imgf ? it.imgf() : it.img}.webp`}" alt=""></span><b>${it.name}</b>${cnt}${xmPriceHTML(it)}</button>`;
 }
 function drawXmas() {
   const sl = $("xmStrip"), x = sl.scrollLeft;
@@ -11094,7 +11144,7 @@ function xmBigShow(id) {
   const cnt = it.multi ? `<p class="xmCnt">У тебя ${S.hut[it.multi]} из ${it.total}. Сегодня можно купить ещё ${Math.max(0, XM_DAY_MAX - xmLim()[it.multi])}.</p>` : "";
   const btn = it.info ? "" : have ? `<span class="xmBuy have">✓ Есть</span>` : lock ? `<span class="xmBuy lock">${lock}</span>`
     : `<button class="xmBuy" id="xmBuyB">${S.inf ? "Взять" : `Купить за ${it.price.toLocaleString("ru-RU")} ${MIT_IMG}`}</button>`;
-  $("xmBC").innerHTML = `<div class="bpic"><img src="${it.up ? snp(it.img) : `assets/${it.imgf ? it.imgf() : it.img}.webp`}" alt=""></div>
+  $("xmBC").innerHTML = `<div class="bpic"><img src="${it.up || it.nk ? snp(it.img) : `assets/${it.imgf ? it.imgf() : it.img}.webp`}" alt=""></div>
     <div class="btx"><h2>${it.name}</h2><p>${it.desc}</p>${cnt}<p class="xmNo" id="xmNo"></p>${btn}</div>
     <button class="xmX" id="xmX" aria-label="Закрыть">✕</button>`;
   $("xmBig").hidden = false; $("xmBig").dataset.x = id;
@@ -11170,7 +11220,7 @@ function teaStepText() {
     if (k.temp >= 1 && k.w > .05) return "Вода закипела! Перетащи чайник на заварник и залей кипятком.";
     if (k.on && k.w > .05) return "Чайник греется. Подожди, пока он закипит.";
   }
-  if (k.w < .5 && k.temp < 1) return k.lid ? "Сначала вскипяти воду. Сними крышку с чайника: перетащи её на плиту, в кружок." : "Выбери кувшин с водой в ящике внизу и зажми чайник, пока он не наполнится.";
+  if (k.w < .5 && k.temp < 1) return k.lid ? `Сначала вскипяти воду. Сними крышку с чайника: перетащи её на ${nkOn("kettle") ? "стол" : "плиту"}, в кружок.` : "Выбери кувшин с водой в ящике внизу и зажми чайник, пока он не наполнится.";
   if (!k.lid && !k.on && k.temp < 1) return "Верни крышку на чайник: перетащи её обратно.";
   if (!k.on && k.temp < 1) return "Поверни ручку плиты. Чайник закипит сам.";
   if (p.lid && p.sp <= 0) return "Сними крышку с заварника: перетащи её на стол, в кружок.";
@@ -13803,10 +13853,10 @@ const GL_SURF = { x: 150, y: 100, rx: 92, ry: 30 };   // the juice surface insid
 function glDraw() {
   const G = pot.gl, ph = G.ph;
   const pic = ph === "burnt" ? GL_P.burnt : !G.j ? "pot" : ph === "cook" ? GL_P.boil : GL_P.side;
-  const pi = $("potImg"); if (!pi.src.endsWith(pic + ".webp")) pi.src = `assets/${pic}.webp`;
-  pi.classList.toggle("glpic", pic !== "pot");
+  const pi = $("potImg"); pi.classList.toggle("glpic", pic !== "pot");
   const n = G.seq.length;                                        // the juice clouds a little with every piece thrown in
-  pi.style.filter = pic === GL_P.side || pic === GL_P.boil ? `saturate(${Math.max(.75, 1 - n * .018).toFixed(2)}) brightness(${Math.min(1.12, 1 + n * .008).toFixed(2)})` : "";
+  const fl = pic === GL_P.side || pic === GL_P.boil ? `saturate(${Math.max(.75, 1 - n * .018).toFixed(2)}) brightness(${Math.min(1.12, 1 + n * .008).toFixed(2)})` : "";
+  const own = nkGl(pic, fl), pn = own ? "pot" : pic; if (!pi.src.endsWith("/" + pn + ".webp")) pi.src = nkPot(`assets/${pn}.webp`); pi.style.filter = own ? "" : fl;
   $("potWaterImg").hidden = true; $("potTintImg").hidden = true;
   $("potDump").hidden = false;
   $("knob").style.transform = `rotate(${pot.on ? 100 : 0}deg)`;
@@ -13918,7 +13968,7 @@ function glOpenTop() {
   if (G.mugs >= GL_MUGS || (G.ph !== "ready" && G.ph !== "cook") || $("glLay")) return;
   const stir = G.ph === "cook"; glSpin = 0; glStirAt = null;
   const top = $("potTop"); top.hidden = false; top.classList.add("glint");
-  $("ptPot").classList.remove("ph"); $("ptPot").style.backgroundImage = `url(assets/${GL_P.top}.webp)`;
+  $("ptPot").classList.remove("ph"); $("ptPot").style.backgroundImage = `url(${nkPot(`assets/${GL_P.top}.webp`)})`;
   let lay = $("glLay"); if (lay) lay.remove();
   lay = document.createElement("div"); lay.id = "glLay"; if (stir) lay.className = "stir"; top.appendChild(lay); top.classList.toggle("stirring", stir);
   lay.addEventListener("pointerdown", e => e.stopPropagation());
@@ -14750,11 +14800,11 @@ function crJar() {
 function crDraw() {
   const C = pot.cr, pi = $("potImg"), box = $("potBox");
   const pic = C.ph === "lumps" ? "cpot_lumps" : C.ph === "prep" || (C.ph === "cook" && C.k < .3) ? (C.j ? "cpot_juice" : "pot") : "cpot_ready";
-  if (!pi.src.endsWith(pic + ".webp")) pi.src = `assets/${pic}.webp`;
+  if (!pi.src.endsWith("/" + pic + ".webp")) pi.src = nkPot(`assets/${pic}.webp`);
   pi.classList.remove("burnti"); pi.classList.toggle("glpic", pic !== "pot"); pi.style.filter = "";
   const want = pic === "cpot_juice" ? [pot.sugar && "sugar", C.eg > 0 && "egg1", C.eg > 1 && "egg2"].filter(Boolean) : [];
   box.querySelectorAll(".crl").forEach(e => { if (!want.includes(e.dataset.l)) e.remove(); });
-  want.forEach(l => { if (box.querySelector(`.crl[data-l="${l}"]`)) return; const e = document.createElement("img"); e.className = "crl"; e.dataset.l = l; e.src = `assets/cpot_l_${l}.webp`; e.alt = ""; pi.after(e); });
+  want.forEach(l => { if (box.querySelector(`.crl[data-l="${l}"]`)) return; const e = document.createElement("img"); e.className = "crl"; e.dataset.l = l; e.src = nkFoodSrc(`assets/cpot_l_${l}.webp`); e.alt = ""; pi.after(e); });
   $("potWaterImg").hidden = true; $("potTintImg").hidden = true; $("potDump").hidden = false;
   $("knob").style.transform = `rotate(${pot.on ? 100 : 0}deg)`; $("burnerHot").classList.toggle("on", !!pot.on);
   const sh = $("stoveHint"), t = C.ph === "prep" ? (crE ? "Замахнись яйцом и стукни о край кастрюли" : !pot.sugar ? "Насыпь в сок сахар" : C.eg < CR_EGGS ? `Разбей в кастрюлю 2 яйца: ${C.eg} из 2` : "Включи плиту: нажми на ручку")
@@ -14777,9 +14827,9 @@ function crOpen() {
   if (!crOn() || pot.cr.ph !== "cook" || $("crLay")) return;
   if (lesson) lessonEnd();                       // the mayor never stands over the pot and never stops the fire (user 22.12)
   const top = $("potTop"); top.hidden = false; top.classList.add("glint", "cream", "stirring");
-  $("ptPot").classList.remove("ph"); $("ptPot").style.backgroundImage = "url(assets/ctop_raw.webp)";
+  $("ptPot").classList.remove("ph"); $("ptPot").style.backgroundImage = `url(${nkPot("assets/ctop_raw.webp")})`;
   const lay = document.createElement("div"); lay.id = "crLay";
-  lay.innerHTML = `${["raw", "runny", "ready", "lumps"].map(n => `<div class="crd" data-n="${n}" style="left:${GL_C.x - CR_R}px;top:${GL_C.y - CR_R}px;width:${CR_R * 2}px;height:${CR_R * 2}px;background-image:url(assets/ctop_${n}.webp)"></div>`).join("")}<div id="crKnob"><img src="assets/knob.webp?v=2" alt="Ручка огня"></div>`;
+  lay.innerHTML = `${["raw", "runny", "ready", "lumps"].map(n => `<div class="crd" data-n="${n}" style="left:${GL_C.x - CR_R}px;top:${GL_C.y - CR_R}px;width:${CR_R * 2}px;height:${CR_R * 2}px;background-image:url(assets/ctop_${n}.webp)"></div>`).join("")}<div id="crKnob"><img src="${nkKnob()}" alt="Ручка огня"></div>`;
   top.appendChild(lay);
   lay.addEventListener("pointerdown", crStirDown);
   $("crKnob").addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); crOff(); });
@@ -15842,5 +15892,121 @@ LESSONS.snow3 = { name: "Снежки: духовка и пудра", tab: "oven
 }; }
 if (snowOwned()) setTimeout(() => ["sn_cup1", "sn_cup1_e", "sn_b1", "sn_b2", "sn_b3", "sn_b4", "sn_mix1", "sn_mix2", "sn_lump", "sn_lump2", "sn_nut", "sn_raw", "sn_baked", "sn_over", "sn_crack", "sn_crack_b", "sn_sheet", "sn_tray", "sn_track", "sn_p1", "sn_cup3", "sn_cup3_e", "sn_cup6", "sn_cup6_e"].forEach(n => { new Image().src = snp(n); }), 3000);
 try { snMill(); applyLocks(); drawPieSlots(); if (oven && snOn(oven.pie)) drawOven(); for (const k of Object.keys(places)) if (places[k] && places[k].pie && places[k].pie.sn) drawPlace(k); drawPantry(); drawBowl(); drawOtray(); } catch (e) { console.error("snow restore", e); }
+
+/* ===== 24.12: the paid pack «Щелкунчик» (user): the recipe of glintwein + three skins of a new shape, by a code from the channel =====
+   her pictures = nk_*; what lies in the pot is cut out of the game's pot pictures (sheet nk_cells) and laid into her pot, so every dish works in it */
+SKINS.stove = { name: "Плита", img: "assets/stove.webp", list: [{ id: "plain", name: "Обычная", price: 0, f: "" }, { id: "nut", name: "Щелкунчик", price: 0, f: "", adv: true, src: snp("nk_stove") }] };
+SKINS.pot = { name: "Кастрюля", img: "assets/pot.webp", list: [{ id: "plain", name: "Стальная", price: 0, f: "" }, { id: "nut", name: "Щелкунчик", price: 0, f: "", adv: true, src: snp("nk_pot") }] };
+SKINS.kettle = { name: "Чайник", img: "assets/tea_kettle.webp", list: [{ id: "plain", name: "Обычный", price: 0, f: "" }, { id: "nut", name: "Щелкунчик", price: 0, f: "", adv: true, src: snp("nk_kettle_hat") }] };
+["stove", "pot", "kettle"].forEach(k => { S.skins[k] = S.skins[k] || "plain"; if (!S.skinOwn.includes(k + ":plain")) S.skinOwn.push(k + ":plain"); });
+
+/* ---------- the pot: her picture + the food, put together once on the device ---------- */
+const NK_CELL = {"names": ["pot_sugar", "pot_water", "cpot_juice", "cpot_lumps", "cpot_ready", "gl_side_calm", "gl_side_boil", "cpot_l_sugar", "cpot_l_egg1", "cpot_l_egg2", "pot_water_apple", "pot_water_orange", "pot_water_banana", "pot_water_strawberry", "pot_water_cherry", "pot_water_mandarin", "var_pot_apple", "var_pot_orange", "var_pot_banana", "var_pot_strawberry", "var_pot_cherry", "var_pot_mandarin", "jpot_apple", "jpot_apple_burnt", "jpot_orange", "jpot_orange_burnt", "jpot_banana", "jpot_banana_burnt", "jpot_strawberry", "jpot_strawberry_burnt", "jpot_cherry", "jpot_cherry_burnt", "jpot_mandarin", "jpot_mandarin_burnt"], "cw": 276, "ch": 176, "s": 2, "x0": 41, "y0": 6, "e": [179.6, 93.5, 131.5, 81.9]}, NK_FULL = n => !/^cpot_l_/.test(n);
+let nkBusy = false;
+const nkImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+let nkBlob = null;      // some pages may not show blob: pictures; the first one is tried, then data: is used
+const nkUrl = async cv => {
+  if (nkBlob !== false) {
+    const u = await new Promise(ok => { try { cv.toBlob(b => ok(b ? URL.createObjectURL(b) : null), "image/png"); } catch (e) { ok(null); } });
+    if (nkBlob === null) nkBlob = !!u && await nkImg(u).then(() => true, () => false);
+    if (nkBlob) return u;
+  }
+  return cv.toDataURL("image/png");
+};
+async function nkMake() {
+  if (NK_C || nkBusy) return; nkBusy = true;
+  try {
+    const [pot0, burnt, sheet, top, juice] = await Promise.all([snp("nk_pot"), snp("nk_burnt"), snp("nk_cells"), snp("nk_top"), "assets/gl_top2.webp"].map(nkImg));
+    const cv = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; f(g); return nkUrl(c); };
+    const J = NK_CELL, [ex, ey, rx, ry] = J.e.map(v => v * 2), out = {};
+    const food = (g, i) => { g.save(); g.beginPath(); g.ellipse(ex, ey, rx, ry, 0, 0, 7); g.clip(); g.drawImage(sheet, i % 6 * J.cw * J.s, Math.floor(i / 6) * J.ch * J.s, J.cw * J.s, J.ch * J.s, J.x0 * 2, J.y0 * 2, J.cw * 2, J.ch * 2); g.restore(); };
+    out.pot = await cv(720, 578, g => g.drawImage(pot0, 0, 0)); out.gl_side_burnt = await cv(720, 578, g => g.drawImage(burnt, 0, 0));
+    out.pot_top = out.ctop_raw = await cv(1440, 1023, g => g.drawImage(top, 0, 0));
+    out.gl_top2 = await cv(1440, 1023, g => { g.drawImage(top, 0, 0); g.save(); g.beginPath(); g.arc(718.5, 512, 425, 0, 7); g.clip(); g.drawImage(juice, 0, 0, 1440, 1023); g.restore(); });
+    for (let i = 0; i < J.names.length; i++) {
+      const n = J.names[i];
+      if (/^(pot_water|gl_side|cpot_l_)/.test(n)) out["f:" + n] = await cv(720, 578, g => food(g, i));
+      if (!/^(pot_water|cpot_l_)/.test(n)) out[n] = await cv(720, 578, g => { g.drawImage(pot0, 0, 0); food(g, i); });
+    }
+    if (Object.values(out).some(u => !u)) throw new Error("no picture");
+    NK_C = out; nkRedraw();
+  } catch (e) { console.error("nk", e); }
+  nkBusy = false;
+}
+// every picture of the pot on the screen is set again
+function nkRedraw() {
+  const on = nkOn("pot");
+  ["potImg", "potTintImg"].forEach(id => $(id).removeAttribute("src"));
+  $("potWaterImg").src = nkFoodSrc("assets/pot_water.webp");
+  $("potBox").querySelectorAll(".crl").forEach(e => e.remove());
+  $("potTop").classList.toggle("nk", on && !!NK_C);
+  drawPot();
+}
+
+/* ---------- putting the skins on ---------- */
+let nkSig = "";
+function nkApply() {
+  const st = nkOn("stove"), pt = nkOn("pot"), kt = nkOn("kettle"), sig = [st, pt, kt].join();
+  if (sig === nkSig) return; nkSig = sig;
+  const set = (id, s) => { const e = $(id); if (e) e.src = s; };
+  ["stove", "fstove", "tStove"].forEach(id => set(id, st ? snp("nk_stove") : "assets/stove.webp"));
+  ["sLit", "fLit", "tLit"].forEach(id => { const e = $(id); if (!e) return; e.hidden = !st; if (st) e.src = snp("nk_stove_on"); });
+  ["knob", "fknob", "tKnob", "frKnob", "jtKnob"].forEach(id => set(id, nkKnob()));
+  $("sworld").classList.toggle("nkst", st); $("sworld").classList.toggle("nkket", kt);
+  set("tKImg", kt ? snp("nk_kettle") : "assets/tea_kettle_open.webp"); set("tKLid", kt ? snp("nk_hat") : "assets/tea_kettle_lid.webp");
+  const K = kt ? { x: 74, y: 309.5, w: 235, l: 113.4, on: [54.6, -92.5], rest: { x: 562, y: 264 }, off: [97.1, 96.2], hx: .473, hy: .13 } : { x: 106.4, y: 260.4, w: 200, l: 91.5, on: [33, 50], rest: { x: 238, y: 452 }, off: [57.6, 104.8], hx: .394, hy: .42 };
+  Object.assign(T_KET, { x: K.x, y: K.y, w: K.w, hx: K.hx, hy: K.hy, off: K.off });
+  Object.assign(T_KLID, { w: K.l, on: { x: K.x + K.on[0], y: K.y + K.on[1] }, rest: K.rest });
+  if (pt && !NK_C) nkMake(); 
+  nkRedraw(); drawTea();
+}
+{ const a0 = applySkins; applySkins = function () { a0.apply(this, arguments); nkApply(); }; }
+{ const d0 = drawTea; drawTea = function () {
+  d0.apply(this, arguments);
+  if (!nkOn("kettle")) return;
+  const s = snp(TEA().k.lid ? "nk_hat_on" : "nk_hat"), l = $("tKLid"); if (l.getAttribute("src") !== s) l.src = s;      // on the kettle the neck of the hat is inside
+}; }
+nkApply();
+
+/* ---------- the code from the channel: a card in the Рождественский магазин ---------- */
+const NK_CODES = ["23dcc7mrroh"];
+function nkHash(t) {
+  t = String(t).toUpperCase().replace(/Ё/g, "Е").replace(/[^A-ZА-Я0-9]/g, "");
+  let a = 0xdeadbeef ^ 25, b = 0x41c6ce57 ^ 25;
+  for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+const nkHave = () => !!(S.xm && S.xm.own && S.xm.own.nk);
+function nkGive() {
+  S.xm.own.nk = 1;
+  ["stove", "pot", "kettle"].forEach(k => { if (!S.skinOwn.includes(k + ":nut")) S.skinOwn.push(k + ":nut"); S.skins[k] = "nut"; });
+  if (!S.own.includes("glint:cherry")) S.own.push("glint:cherry");
+  save(); applySkins(); applyLocks(); drawPantry(); drawTea();
+  { const bt = BOOK_TABS.find(b => b.types.includes("tea")); if (bt && !bt.types.includes("glint")) bt.types.push("glint"); }
+  GL_SPOTS.forEach(id => { $(id).hidden = !glOwned(); });
+  [...Object.values(GL_P).map(n => `assets/${n}.webp`), ...Object.values(GL_IMG), ...Object.values(GL_IN), "assets/mg_front.png", "assets/sp_ladle_juice.webp"].forEach(u => { new Image().src = u; });
+}
+XM_GROUPS.unshift(["nk", "Набор"]);
+XM_ITEMS.unshift({ g: "nk", id: "nkpack", nk: true, name: "Набор «Щелкунчик»", price: 0, img: "nk_kettle_hat", desc: "", have: nkHave, need: () => null, buy: () => { } });
+{ const b0 = xmBigShow; xmBigShow = function (id) {
+  $("xmBC").classList.toggle("nkc", id === "nkpack");
+  if (id !== "nkpack") return b0.apply(this, arguments);
+  const have = nkHave();
+  $("xmBC").innerHTML = `<div class="nkpics"><img class="b" src="${snp("nk_pot")}" alt=""><img class="a" src="${snp("nk_stove")}" alt=""><img class="c" src="${snp("nk_kettle")}" alt=""><img class="d" src="${snp("nk_hat_on")}" alt=""><img class="e" src="assets/gl_book.webp" alt=""></div>
+    <div class="btx"><h2>Набор «Щелкунчик»</h2><p>Плита, кастрюля и чайник «Щелкунчик» и рецепт глинтвейна.</p>${have ? `<p>Сменить вещи можно в приложении «Скины».</p><span class="xmBuy have">✓ Есть</span>`
+      : `<p class="xmNo" id="xmNo"></p><div class="nkrow"><input id="nkCode" type="text" maxlength="24" placeholder="Код" aria-label="Код набора" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"><button class="xmBuy" id="nkGo">Открыть</button></div>`}</div>
+    <button class="xmX" id="xmX" aria-label="Закрыть">✕</button>`;
+  $("xmBig").hidden = false; $("xmBig").dataset.x = id;
+  $("xmX").onclick = e => { e.stopPropagation(); $("xmBig").hidden = true; };
+  if (have) return;
+  const inp = $("nkCode"), go = () => {
+    if (nkHave()) return;
+    if (!NK_CODES.includes(nkHash(inp.value))) { $("xmNo").textContent = inp.value.trim() ? "Такого кода нет" : "Введи код набора"; beep([300, 220], .1); return; }
+    inp.blur(); nkGive(); sfx("buy"); drawXmas(); xmBigShow("nkpack");
+  };
+  $("nkGo").onclick = e => { e.stopPropagation(); go(); };
+  inp.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") go(); });
+}; }
 </script>
 </body></html>
