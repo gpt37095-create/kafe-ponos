@@ -2473,7 +2473,7 @@ const DISH = {
   tea: { black: [90, 0], strong: [100, 0] },
   cocoa: { hot: [110, 0] },
   glint: { cherry: [260, 0] },
-  panettone: { plain: [320, 0], lemon: [400, 0] },
+  panettone: { plain: [700, 0], lemon: [900, 0] },
   snowball: { plain: [60, 0] }
 };
 // from which fame and star a recipe can be had: [fame, star]
@@ -11012,6 +11012,10 @@ body.inCarol #hud { visibility: hidden; }
 .nkcd .btx > img { position: static; display: block; margin: 0 auto 16px; }
 .xmPL { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; } .xmPL small { font-size: 16px; line-height: 1.2; color: rgba(31,26,23,.7); text-align: center; } .xmPL .xmP { margin: 0; }
 #xmBig .nkpr { margin: 12px 0 0; display: flex; width: max-content; }
+.xmPr { display: flex; gap: 8px; } .xmPL .xmPr .xmP { padding: 8px 14px; } .xmP .mi.st { transform: none; }
+.xmNeed { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; } .xmNeed .mi { width: 38px; height: 38px; object-fit: contain; }
+.xmNeed .nb { position: relative; width: 330px; height: 36px; border-radius: 999px; background: rgba(31,26,23,.1); overflow: hidden; } .xmNeed .nb i { position: absolute; left: 0; top: 0; bottom: 0; background: #F2B84B; } .xmNeed.ok .nb i { background: #7DC98B; }
+.xmNeed .nb b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; } #xmBig .nbt { font-size: 18px; color: rgba(31,26,23,.7); margin: 0 0 14px; }
 </style>
 <script>
 /* ======================= piece 4а of the winter (11–12.12): mittens, the Рождественский магазин =======================
@@ -11119,7 +11123,7 @@ const xmHave = it => !!(it.have && it.have());
 // 12.12 (user): the next level of the teapot / kettle shows only after the one before is bought, and the bought level goes away (no clutter)
 const CAR_UPG = true;
 const xmHidden = it => (it.up && (!CAR_UPG || (it.lvl > 1 ? (S.car[it.up] || 0) < it.lvl - 1 : it.up !== "th" && (S.car[it.up] || 0) > 1))) || (it.tam && it.tam !== Math.min(4, (S.car && S.car.tam || 0) + 1)) || (it.id === "teapot3" && upLv("teapot") < 2) || (it.id === "kettle3" && upLv("kettle") < 2) || (it.id === "teapot2" && upLv("teapot") >= 2) || (it.id === "kettle2" && upLv("kettle") >= 2) || (it.id === "brush3" && !((S.xm.own.brush || 0) >= 1)) || (it.id === "brush2" && (S.xm.own.brush || 0) >= 1);
-const xmCanAfford = it => !!S.inf || S.mit >= it.price;
+const xmCanAfford = it => !!S.inf || (S.mit >= it.price && (!it.stars || xmStars() >= it.stars));
 // the red dot on the app: something new can be bought since the last look
 const xmSig = () => XM_ITEMS.filter(it => !it.info && !it.nk && !xmHave(it) && !it.multi && !xmLock(it) && xmCanAfford(it)).map(it => it.id).join(",");
 const xmDot = () => xmOn() && !!xmSig() && xmSig() !== S.xm.seen;
@@ -11175,7 +11179,7 @@ function xmBuy(it) {
   if (xmHave(it) || xmLock(it)) return;
   if (!xmCanAfford(it)) {
     const b = $("xmBuyB"); b.classList.remove("no"); void b.offsetWidth; b.classList.add("no");
-    $("xmNo").textContent = `Не хватает варежек: нужно ещё ${(it.price - S.mit).toLocaleString("ru-RU")}`;
+    $("xmNo").textContent = S.mit < it.price ? `Не хватает варежек: нужно ещё ${(it.price - S.mit).toLocaleString("ru-RU")}` : `Не хватает звёзд: нужно ещё ${it.stars - xmStars()}`;
     beep([300, 220], .1); return;
   }
   if (!S.inf) S.mit -= it.price;
@@ -16033,7 +16037,7 @@ const nkBox = (cls, html) => {
   }
   const have = nkHave();
   nkBox("nkc", `${nkPics()}<div class="btx"><h2>Набор «Щелкунчик»</h2><p>Плита, кастрюля и чайник «Щелкунчик» и рецепт глинтвейна.</p>${have ? `<p>Сменить вещи можно в приложении «Скины».</p><span class="xmBuy have">✓ Есть</span>` : `<p class="xmNo" id="xmNo"></p><button class="xmBuy" id="nkBuy">${NK_PRICE}</button>`}</div>`);
-  if (!have) $("nkBuy").onclick = e => { e.stopPropagation(); $("xmNo").textContent = "Купить пока нельзя. Набор можно выиграть в конкурсе."; };      // no money is taken anywhere in the game
+  if (!have) $("nkBuy").onclick = e => { e.stopPropagation(); $("xmNo").textContent = "Шутка! Соня, положи мамину карту на место."; $("nkBuy").textContent = "Не продаётся"; };      // her joke (25.12); no money is taken anywhere in the game
 }; }
 // a code: a word → a prize
 const NK_PRIZE = {
@@ -16113,12 +16117,29 @@ setInterval(() => { if (FBMODE && NET && NET.owner && NET.room) nkKnow(); }, 500
   const l = !it.info && !xmHave(it) && it.price && xmLock(it);
   return l ? `<span class="xmPL"><small>${l}</small>${pr(" poor")}</span>` : p0.apply(this, arguments);
 }; }
-/* 25.12 (question to the user, card in the thread): true = the panettone with its cream is kept for the reward of the quest, the shop sells «Снежки» for mittens instead */
-const PAN_QUEST = false;
-if (PAN_QUEST) {
-  ["panettone", XM_ITEMS.find(x => x.name === "Лимонный крем").id].forEach(id => XM_ITEMS.splice(XM_ITEMS.findIndex(x => x.id === id), 1));
-  XM_ITEMS.push({ g: "rec", id: "snowrec", name: "Снежки", price: 2000, img: "sn_cup6", up: true, desc: "Рассыпчатое ореховое печенье в сахарной пудре. Гости просят 1, 3 или 6 штук.",
-    have: () => S.own.includes("snowball:plain"), need: () => null, buy: () => { S.own.push("snowball:plain"); snBook(); applyLocks(); drawPantry(); } });
-}
+/* ---------- 25.12 (user: the panettone is a hard one, it must cost a lot; like in Adopt Me: collect things to get it) ----------
+   a recipe with it.stars asks for mittens AND for stars earned at the carols; both are spent */
+const xmStars = () => (S.car && S.car.col) || 0;
+const XM_STAR = '<img class="mi st" src="assets/star_big.webp" alt="звёзд">';
+Object.entries({ "Панеттоне": [9000, 30], "Лимонный крем": [4500, 15] }).forEach(([n, [p, st]]) => { const it = XM_ITEMS.find(x => x.name === n), b0 = it.buy; it.price = p; it.stars = st; it.buy = () => { if (!S.inf) S.car.col = Math.max(0, xmStars() - st); b0(); }; });
+{ const e0 = carEnd; carEnd = function () { const n = carStarN(); e0.apply(this, arguments); if (n) { S.car.col = xmStars() + n; save(); } }; }
+{ const p0 = xmPriceHTML; xmPriceHTML = function (it) {
+  if (!it.stars || (xmHave(it) && !PAN_FREE)) return p0.apply(this, arguments);
+  const pr = it.price.toLocaleString("ru-RU"), l = !xmHave(it) && xmLock(it), c = xmHave(it) || S.mit >= it.price ? "" : " poor", d = xmHave(it) || xmStars() >= it.stars ? "" : " poor";
+  return `<span class="xmPL">${l ? `<small>${l}</small>` : ""}<span class="xmPr"><span class="xmP${d}">${it.stars} ${XM_STAR}</span><span class="xmP${c}">${pr} ${MIT_IMG}</span></span></span>`;
+}; }
+const xmBar = (have, need, img) => `<div class="xmNeed${have >= need ? " ok" : ""}">${img}<span class="nb"><i style="width:${Math.min(100, have / need * 100)}%"></i><b>${Math.min(have, need).toLocaleString("ru-RU")} / ${need.toLocaleString("ru-RU")}</b></span></div>`;
+{ const b0 = xmBigShow; xmBigShow = function (id) {
+  const r = b0.apply(this, arguments), it = XM_ITEMS.find(x => x.id === id); if (!it || !it.stars || xmHave(it)) return r;
+  const t = $("xmBC").querySelector(".btx"), p = t.querySelector(".nkpr"); if (p) p.remove();
+  $("xmNo").insertAdjacentHTML("beforebegin", xmBar(S.mit, it.price, MIT_IMG) + xmBar(xmStars(), it.stars, XM_STAR) + `<p class="nbt">Звёзды дают за колядки.</p>`);
+  if ($("xmBuyB")) $("xmBuyB").textContent = "Купить"; return r;
+}; }
+{ const d0 = drawAdmin; drawAdmin = function () {
+  d0.apply(this, arguments);
+  $("admBody").insertAdjacentHTML("beforeend", `<div class="arow"><b>Панеттоне</b><button id="admPan0">Купить по-настоящему: пустой счёт</button><button id="admPan1">Купить по-настоящему: всё собрано</button></div>`);
+  const go = (m, s) => { S.own = S.own.filter(x => !/^panettone:/.test(x)); S.mit = m; S.car.col = s; S.xm.on = true; save(); $("admin").hidden = true; openXmas(); };
+  $("admPan0").onclick = () => go(1200, 7); $("admPan1").onclick = () => go(14000, 46);
+}; }
 </script>
 </body></html>
