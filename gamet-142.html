@@ -16113,5 +16113,12 @@ setInterval(() => { if (FBMODE && NET && NET.owner && NET.room) nkKnow(); }, 500
   const l = !it.info && !xmHave(it) && it.price && xmLock(it);
   return l ? `<span class="xmPL"><small>${l}</small>${pr(" poor")}</span>` : p0.apply(this, arguments);
 }; }
+/* 25.12 (question to the user, card in the thread): true = the panettone with its cream is kept for the reward of the quest, the shop sells «Снежки» for mittens instead */
+const PAN_QUEST = false;
+if (PAN_QUEST) {
+  ["panettone", XM_ITEMS.find(x => x.name === "Лимонный крем").id].forEach(id => XM_ITEMS.splice(XM_ITEMS.findIndex(x => x.id === id), 1));
+  XM_ITEMS.push({ g: "rec", id: "snowrec", name: "Снежки", price: 2000, img: "sn_cup6", up: true, desc: "Рассыпчатое ореховое печенье в сахарной пудре. Гости просят 1, 3 или 6 штук.",
+    have: () => S.own.includes("snowball:plain"), need: () => null, buy: () => { S.own.push("snowball:plain"); snBook(); applyLocks(); drawPantry(); } });
+}
 </script>
 </body></html>
