@@ -3590,7 +3590,7 @@ function fbNet(u) {
     on: (topic, fn) => {
       F.onChildAdded(F.ref(db, `${base}/cmd/${uid}`), s => {
         const v = s.val(); F.remove(s.ref).catch(() => {});
-        if (!v || v.topic !== topic || (v.at && Date.now() - v.at > 120000)) return;   // old commands (the player was away) are dropped
+        if (!v || v.topic !== topic || (v.at && Date.now() - v.at > 120000 && !/"item":"nkpack"/.test(v.data || ""))) return;   // old commands (the player was away) are dropped
         let d = null; try { d = JSON.parse(v.data); } catch (e) {} if (!d) return;
         delete d.to; fn({ topic, data: d });
       });
@@ -10991,6 +10991,27 @@ body.inCarol #hud { visibility: hidden; }
 .nkrow input { width: 230px; height: 62px; box-sizing: border-box; border: 3px solid rgba(31,26,23,.22); border-radius: 18px; padding: 0 16px; font: 650 25px var(--g-font); color: var(--g-ink); background: #fff; text-transform: uppercase; outline: none; user-select: text; -webkit-user-select: text; touch-action: manipulation; }
 .nkrow input:focus { border-color: var(--g-act); }
 .nkrow .xmBuy { margin-top: 0; }
+/* 25.12: the big offer at the beginning, the code at the end, the present from the owner */
+.xmCard.nkBig { width: 860px; display: grid; grid-template-columns: 500px 1fr; align-items: center; gap: 0 14px; padding: 18px 26px 18px 22px; background: linear-gradient(120deg, #FFF6DC, #FFFFFF 55%, #FFE7E2); border: 5px solid #E0A93F; }
+.nkBig .nkt { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; font-size: 21px; line-height: 1.25; }
+.nkBig .nkt b { font-size: 36px; line-height: 1.08; }
+.nkBig .xmP { margin-top: 14px; font-size: 40px; padding: 12px 38px; }
+.nkBig .nkpics img { max-width: none; max-height: none; }
+.xmCard.nkCodeC { height: 470px; justify-content: center; }
+#xmBig .bc.nkcd { width: 560px; min-height: 0; display: block; padding: 40px; }
+.nkcd .btx { text-align: center; } .nkcd .nkrow { justify-content: center; margin-bottom: 14px; } .nkcd img { height: 190px; }
+#xmBig .nkc .xmBuy { font-size: 32px; padding: 14px 40px; }
+#nkGift { position: absolute; inset: 0; z-index: 94; display: grid; place-items: center; background: rgba(8,14,30,.72); font-family: var(--g-font); color: var(--g-ink); }
+#nkGift[hidden], #nkGift [hidden] { display: none !important; }
+#nkGift .ng1 { text-align: center; } #nkGift .ng1 h2 { margin: 0 0 18px; font-size: 54px; color: #fff; }
+#nkGiftB { border: 0; background: none; padding: 0; } #nkGiftB img { height: 400px; animation: nkBob 1.3s ease-in-out infinite alternate; }
+@keyframes nkBob { to { transform: translateY(-14px) rotate(2deg); } }
+#nkGift .ng2 { width: 1080px; box-sizing: border-box; display: grid; grid-template-columns: 500px 1fr; gap: 30px; align-items: center; padding: 34px 40px 34px 30px; border-radius: 36px; background: #fff; }
+#nkGift h2 { font-size: 34px; line-height: 1.1; margin: 0 0 12px; } #nkGift p { font-size: 21px; line-height: 1.35; margin: 0 0 12px; }
+.xmGrp h3:empty { visibility: hidden; } .xmGrp h3:empty::before { content: "\00a0"; }
+.nkcd .btx > img { position: static; display: block; margin: 0 auto 16px; }
+.xmPL { margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 8px; } .xmPL small { font-size: 16px; line-height: 1.2; color: rgba(31,26,23,.7); text-align: center; } .xmPL .xmP { margin: 0; }
+#xmBig .nkpr { margin: 12px 0 0; display: flex; width: max-content; }
 </style>
 <script>
 /* ======================= piece 4а of the winter (11–12.12): mittens, the Рождественский магазин =======================
@@ -11115,7 +11136,6 @@ $("shop").insertAdjacentHTML("afterend", XM_HTML);
 function xmPriceHTML(it) {
   if (it.info) return `<span class="xmP">${hutPct()}% готово</span>`;
   if (xmHave(it)) return `<span class="xmP have">✓ Есть</span>`;
-  if (it.nk) return `<span class="xmP">По коду</span>`;
   const l = xmLock(it); if (l) return `<span class="xmP lock">${l}</span>`;
   return `<span class="xmP${xmCanAfford(it) ? "" : " poor"}">${S.inf ? "Взять" : it.price.toLocaleString("ru-RU")} ${S.inf ? "" : MIT_IMG}</span>`;
 }
@@ -15968,8 +15988,10 @@ function nkApply() {
 }; }
 nkApply();
 
-/* ---------- the code from the channel: a card in the Рождественский магазин ---------- */
-const NK_CODES = ["23dcc7mrroh"];
+/* ---------- 25.12 (user): the pack is a big offer for $0.50 at the very beginning of the shop; the field for a code is a plain card of its own at the very end;
+   the owner sends the pack to a player from the admin panel (the prize of a contest) ---------- */
+// words that open something, once for a player: hash of the word → what it gives. nothing in the page tells the word itself
+const NK_CODES = {"23dcc7mrroh": ["pack"], "rro4rit3pm": ["mit", 500]};
 function nkHash(t) {
   t = String(t).toUpperCase().replace(/Ё/g, "Е").replace(/[^A-ZА-Я0-9]/g, "");
   let a = 0xdeadbeef ^ 25, b = 0x41c6ce57 ^ 25;
@@ -15977,6 +15999,7 @@ function nkHash(t) {
   a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
+const NK_PRICE = "$0.50";
 const nkHave = () => !!(S.xm && S.xm.own && S.xm.own.nk);
 function nkGive() {
   S.xm.own.nk = 1;
@@ -15987,26 +16010,108 @@ function nkGive() {
   GL_SPOTS.forEach(id => { $(id).hidden = !glOwned(); });
   [...Object.values(GL_P).map(n => `assets/${n}.webp`), ...Object.values(GL_IMG), ...Object.values(GL_IN), "assets/mg_front.png", "assets/sp_ladle_juice.webp"].forEach(u => { new Image().src = u; });
 }
-XM_GROUPS.unshift(["nk", "Набор"]);
+XM_GROUPS.unshift(["nk", "Большое предложение"]); XM_GROUPS.push(["code", ""]);
 XM_ITEMS.unshift({ g: "nk", id: "nkpack", nk: true, name: "Набор «Щелкунчик»", price: 0, img: "nk_kettle_hat", desc: "", have: nkHave, need: () => null, buy: () => { } });
-{ const b0 = xmBigShow; xmBigShow = function (id) {
-  $("xmBC").classList.toggle("nkc", id === "nkpack");
-  if (id !== "nkpack") return b0.apply(this, arguments);
-  const have = nkHave();
-  $("xmBC").innerHTML = `<div class="nkpics"><img class="b" src="${snp("nk_pot")}" alt=""><img class="a" src="${snp("nk_stove")}" alt=""><img class="c" src="${snp("nk_kettle")}" alt=""><img class="d" src="${snp("nk_hat_on")}" alt=""><img class="e" src="assets/gl_book.webp" alt=""></div>
-    <div class="btx"><h2>Набор «Щелкунчик»</h2><p>Плита, кастрюля и чайник «Щелкунчик» и рецепт глинтвейна.</p>${have ? `<p>Сменить вещи можно в приложении «Скины».</p><span class="xmBuy have">✓ Есть</span>`
-      : `<p class="xmNo" id="xmNo"></p><div class="nkrow"><input id="nkCode" type="text" maxlength="24" placeholder="Код" aria-label="Код набора" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"><button class="xmBuy" id="nkGo">Открыть</button></div>`}</div>
-    <button class="xmX" id="xmX" aria-label="Закрыть">✕</button>`;
-  $("xmBig").hidden = false; $("xmBig").dataset.x = id;
+XM_ITEMS.push({ g: "code", id: "nkcode", nk: true, name: "Ввести код", price: 0, img: "", desc: "", have: () => false, need: () => null, buy: () => { } });
+const nkPics = () => `<div class="nkpics"><img class="b" src="${snp("nk_pot")}" alt=""><img class="a" src="${snp("nk_stove")}" alt=""><img class="c" src="${snp("nk_kettle")}" alt=""><img class="d" src="${snp("nk_hat_on")}" alt=""><img class="e" src="assets/gl_book.webp" alt=""></div>`;
+{ const c0 = xmCardHTML; xmCardHTML = function (it) {
+  if (it.id === "nkcode") return `<button class="xmCard nkCodeC" data-x="nkcode"><b>Ввести код</b></button>`;
+  if (it.id !== "nkpack") return c0.apply(this, arguments);
+  return `<button class="xmCard nkBig${nkHave() ? " have" : ""}" data-x="nkpack">${nkPics()}<span class="nkt"><b>Набор «Щелкунчик»</b><span>Плита, кастрюля и чайник в новом виде</span><span>Рецепт глинтвейна</span><span class="xmP${nkHave() ? " have" : ""}">${nkHave() ? "✓ Есть" : NK_PRICE}</span></span></button>`;
+}; }
+const nkBox = (cls, html) => {
+  $("xmBC").className = "bc " + cls; $("xmBC").innerHTML = html + `<button class="xmX" id="xmX" aria-label="Закрыть">✕</button>`; $("xmBig").hidden = false;
   $("xmX").onclick = e => { e.stopPropagation(); $("xmBig").hidden = true; };
-  if (have) return;
+};
+{ const b0 = xmBigShow; xmBigShow = function (id) {
+  $("xmBC").className = "bc"; $("xmBig").dataset.x = id;
+  if (id === "nkcode") return nkCodeShow();
+  if (id !== "nkpack") {
+    const r = b0.apply(this, arguments), it = XM_ITEMS.find(x => x.id === id), t = $("xmBC").querySelector(".btx");
+    if (it && t && !it.info && it.price && !xmHave(it) && xmLock(it)) t.insertAdjacentHTML("beforeend", `<span class="xmP poor nkpr">${it.price.toLocaleString("ru-RU")} ${MIT_IMG}</span>`);
+    return r;
+  }
+  const have = nkHave();
+  nkBox("nkc", `${nkPics()}<div class="btx"><h2>Набор «Щелкунчик»</h2><p>Плита, кастрюля и чайник «Щелкунчик» и рецепт глинтвейна.</p>${have ? `<p>Сменить вещи можно в приложении «Скины».</p><span class="xmBuy have">✓ Есть</span>` : `<p class="xmNo" id="xmNo"></p><button class="xmBuy" id="nkBuy">${NK_PRICE}</button>`}</div>`);
+  if (!have) $("nkBuy").onclick = e => { e.stopPropagation(); $("xmNo").textContent = "Купить пока нельзя. Набор можно выиграть в конкурсе."; };      // no money is taken anywhere in the game
+}; }
+// a code: a word → a prize
+const NK_PRIZE = {
+  pack: { have: nkHave, give: () => { nkGive(); return null; } },
+  mit: { have: () => false, give: n => { mitAdd(n); return { img: "assets/mittens_pile.webp", text: n + " варежек" }; } }
+};
+function nkCodeShow(won) {
+  if (won) { nkBox("nkcd", `<div class="btx"><img src="${won.img}" alt=""><h2>${won.text}</h2></div>`); return; }
+  nkBox("nkcd", `<div class="btx"><h2>Ввести код</h2><div class="nkrow"><input id="nkCode" type="text" maxlength="24" aria-label="Код" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"><button class="xmBuy" id="nkGo">Готово</button></div><p class="xmNo" id="xmNo"></p></div>`);
   const inp = $("nkCode"), go = () => {
-    if (nkHave()) return;
-    if (!NK_CODES.includes(nkHash(inp.value))) { $("xmNo").textContent = inp.value.trim() ? "Такого кода нет" : "Введи код набора"; beep([300, 220], .1); return; }
-    inp.blur(); nkGive(); sfx("buy"); drawXmas(); xmBigShow("nkpack");
+    const h = nkHash(inp.value), c = NK_CODES[h], no = t => { $("xmNo").textContent = t; beep([300, 220], .1); };
+    if (!inp.value.trim()) return no("Напиши код");
+    if (!c) return no("Такого кода нет");
+    S.xm.codes = S.xm.codes || []; const P = NK_PRIZE[c[0]];
+    if (S.xm.codes.includes(h) || P.have()) return no("Этот код уже сработал");
+    inp.blur(); S.xm.codes.push(h); const w = P.give(c[1]); save(); sfx("buy"); drawXmas();
+    if (w) nkCodeShow(w); else xmBigShow("nkpack");
   };
   $("nkGo").onclick = e => { e.stopPropagation(); go(); };
+  inp.onblur = () => { [$("stage"), $("xmas"), document.documentElement, document.body].forEach(e => { e.scrollLeft = 0; e.scrollTop = 0; }); };      // the phone keyboard may push the page
   inp.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") go(); });
+}
+
+/* ---------- the owner sends the pack: a present on the player's screen, it waits until it is opened ---------- */
+$("stage").insertAdjacentHTML("beforeend", `<div id="nkGift" hidden><div class="ng1"><h2>Тебе подарок!</h2><button id="nkGiftB" aria-label="Открыть подарок"><img src="${CAR_GG.closed}" alt=""></button></div><div class="ng2" hidden></div></div>`);
+$("nkGift").addEventListener("pointerdown", e => e.stopPropagation());
+const nkFree = () => BOOT.started && !tut && !(typeof CAR !== "undefined" && CAR.st !== "off");
+function nkGiftTick() {
+  if (!S.xm || !S.xm.gift || !$("nkGift").hidden || !nkFree()) return;
+  if (nkHave()) { delete S.xm.gift; save(); return; }
+  $("nkGift").querySelector(".ng1").hidden = false; $("nkGift").querySelector(".ng2").hidden = true; $("nkGift").hidden = false; beep([660, 880, 1100], .08, "triangle", .05);
+}
+setInterval(nkGiftTick, 700);
+$("nkGiftB").onclick = () => {
+  delete S.xm.gift; nkGive(); sfx("buy"); if (!$("xmas").hidden) drawXmas();
+  const b = $("nkGift").querySelector(".ng2"); b.innerHTML = `${nkPics()}<div class="btx"><h2>Набор «Щелкунчик»</h2><p>Плита, кастрюля и чайник «Щелкунчик» и рецепт глинтвейна.</p><button class="xmBuy" id="nkGiftX">Забрать</button></div>`;
+  $("nkGift").querySelector(".ng1").hidden = true; b.hidden = false; $("nkGiftX").onclick = () => { $("nkGift").hidden = true; };
+};
+{ const a0 = admCmd; admCmd = function (d) {
+  if (d.cmd === "give" && d.item === "nkpack") { if (!nkHave()) { S.xm.gift = 1; save(); nkGiftTick(); } return; }
+  return a0.apply(this, arguments);
+}; }
+{ const o0 = openNetAdmin; openNetAdmin = function () {
+  o0.apply(this, arguments);
+  const it = $("naItem"); if (!it.querySelector('[value="nkpack"]')) it.insertAdjacentHTML("afterbegin", '<option value="nkpack">Набор «Щелкунчик»</option>');
+}; }
+function nkKnow() {      // who was ever seen in the game: name by player
+  const K = S.naKnown = S.naKnown || {}; let ch = false;
+  NET.room.peers().forEach(p => { const n = (p.presence || {}).name; if (!p.isMe && n && K[p.peer] !== n) { K[p.peer] = n; ch = true; } });
+  if (ch) save(); return K;
+}
+setInterval(() => { if (FBMODE && NET && NET.owner && NET.room) nkKnow(); }, 5000);
+// the owner's list «Кому» also keeps the players of the site who are not in the game now: the present waits for them in the cloud
+{ const d0 = drawNetAdm; drawNetAdm = async function () {
+  await d0.apply(this, arguments);
+  if (!FBMODE || !NET || !NET.owner || !NET.room) return;
+  const K = nkKnow(), on = new Set(NET.room.peers().map(p => p.peer));
+  const sel = $("naTo"), off = Object.keys(K).filter(u => !on.has(u)), k = off.map(u => u + K[u]).join("|") + "#" + sel.options.length;
+  if (sel.dataset.off === k && off.every(u => [...sel.options].some(o => o.value === u))) return;
+  const keep = sel.value; [...sel.querySelectorAll(".off")].forEach(o => o.remove());
+  off.forEach(u => { const o = document.createElement("option"); o.className = "off"; o.value = u; o.textContent = K[u] + " (не в игре)"; sel.appendChild(o); });
+  if (off.includes(keep)) sel.value = keep; sel.dataset.off = off.map(u => u + K[u]).join("|") + "#" + sel.options.length;
+}; }
+// the test panel of the owner: try the present on yourself
+{ const d0 = drawAdmin; drawAdmin = function () {
+  d0.apply(this, arguments);
+  $("admBody").insertAdjacentHTML("beforeend", `<div class="arow"><b>Набор</b><button id="admNkG">Прислать себе подарок «Щелкунчик»</button><button id="admNk0">Забрать набор</button></div>`);
+  const drop = () => { delete S.xm.own.nk; delete S.xm.gift; S.xm.codes = []; ["stove", "pot", "kettle"].forEach(k => { S.skinOwn = S.skinOwn.filter(x => x !== k + ":nut"); S.skins[k] = "plain"; }); if (!GLINT_FREE) S.own = S.own.filter(x => x !== "glint:cherry"); save(); applySkins(); };
+  $("admNkG").onclick = () => { drop(); $("admin").hidden = true; admCmd({ cmd: "give", item: "nkpack" }); };
+  $("admNk0").onclick = () => { drop(); drawAdmin(); };
+}; }
+// 25.12 (user: «какая цена крема, непонятно»): a card that is still closed shows its price too, what it waits for stands under it.
+// in «Тест» the recipes are given for free, their price is shown all the same
+{ const p0 = xmPriceHTML; xmPriceHTML = function (it) {
+  const pr = c => `<span class="xmP${c}">${it.price.toLocaleString("ru-RU")} ${MIT_IMG}</span>`;
+  if (it.g === "rec" && PAN_FREE && xmHave(it)) return pr("");
+  const l = !it.info && !xmHave(it) && it.price && xmLock(it);
+  return l ? `<span class="xmPL"><small>${l}</small>${pr(" poor")}</span>` : p0.apply(this, arguments);
 }; }
 </script>
 </body></html>
