@@ -2341,6 +2341,8 @@ function nkGl(pic, fl) {
   if (!e) { e = document.createElement("img"); e.id = "nkFood"; e.alt = ""; document.getElementById("potImg").after(e); }
   if (!e.src.endsWith(c)) e.src = c; e.style.filter = fl; e.hidden = false; return true;
 }
+function gsOn(k, id) { try { return S.skins[k] === id && (S.skinOwn.includes(k + ":" + id) || !!S.inf); } catch (e) { return false; } }
+const gsBoardTop = () => gsOn("board", "forest") ? snp("nk_gs_board_top") : "assets/board_top.webp";
 function snOn() { return false; }
 function snHTML() { return ""; }
 function snDrop() { }
@@ -5650,7 +5652,7 @@ const bandShift = (i, cuts) => (cuts.filter(c => c < i).length - cuts.length / 2
 const cutX = (c, cuts) => TV_C.x - SHEET_D / 2 + (c + 1) * BAND_W + bandShift(c + 1, cuts) - 3;
 function drawSheet(a) {
   const cuts = boardDough.cuts, x0 = TV_C.x - SHEET_D / 2, y0 = TV_C.y - SHEET_D / 2;
-  let h = `<img src="assets/board_top.webp" alt="" style="left:${TV_C.x - 380}px;top:${TV_C.y - 191}px;width:760px">`;
+  let h = `<img class="gsbt" src="${gsBoardTop()}" alt="" style="left:${TV_C.x - 380}px;top:${TV_C.y - 191}px;width:760px">`;
   for (let i = 0; i < STRIP_N; i++) h += `<div class="tband" style="left:${x0 + i * BAND_W + bandShift(i, cuts)}px;top:${y0}px;width:${BAND_W}px;height:${SHEET_D}px"><img src="assets/dough_sheet.webp" alt="" style="left:${-i * BAND_W}px;width:${SHEET_D}px;height:${SHEET_D}px"></div>`;
   for (let c = 0; c < STRIP_N - 1; c++) if (!cuts.includes(c)) h += `<div class="tcutg" style="left:${cutX(c, cuts) + 1}px;top:${y0 - 14}px;height:${SHEET_D + 28}px"></div>`;
   a.innerHTML = h + `<img id="tvKnifeLive" src="assets/knife.webp" alt="" hidden>`;
@@ -5658,7 +5660,7 @@ function drawSheet(a) {
 }
 function drawRings(a) {
   const rings = boardDough.rings || [], D = SHEET_D;
-  let h = `<img src="assets/board_top.webp" alt="" style="left:${TV_C.x - 380}px;top:${TV_C.y - 191}px;width:760px">
+  let h = `<img class="gsbt" src="${gsBoardTop()}" alt="" style="left:${TV_C.x - 380}px;top:${TV_C.y - 191}px;width:760px">
     <img class="tsheetD" src="assets/dough_sheet.webp" alt="" style="left:${TV_C.x - D / 2}px;top:${TV_C.y - D / 2}px;width:${D}px;height:${D}px${rings.length ? `;-webkit-mask-image:${rings.map(k => `radial-gradient(circle at ${D / 2 + RING_AT[k][0]}px ${D / 2 + RING_AT[k][1]}px, transparent 55px, #000 56.5px)`).join(",")};mask-image:${rings.map(k => `radial-gradient(circle at ${D / 2 + RING_AT[k][0]}px ${D / 2 + RING_AT[k][1]}px, transparent 55px, #000 56.5px)`).join(",")};-webkit-mask-composite:source-in;mask-composite:intersect` : ""}">`;
   RING_AT.forEach(([x, y], i) => {
     h += rings.includes(i) ? `<div class="thole" style="left:${TV_C.x + x}px;top:${TV_C.y + y}px"></div><img class="tring lift${i === boardDough.lastRing ? " cut" : ""}" src="assets/dn_raw.webp" alt="" style="left:${TV_C.x + RING_OUT[rings.indexOf(i)][0]}px;top:${TV_C.y + RING_OUT[rings.indexOf(i)][1]}px;--fx:${x - RING_OUT[rings.indexOf(i)][0]}px;--fy:${y - RING_OUT[rings.indexOf(i)][1]}px">`
@@ -5746,7 +5748,7 @@ function drawTop() {
   if (topMode === "board") {
     const D = 300;
     if (boardDough) rollInit(boardDough);
-    a.innerHTML = `<img src="assets/board_top.webp" alt="" style="left:${TV_C.x - 380}px;top:${TV_C.y - 191}px;width:760px">
+    a.innerHTML = `<img class="gsbt" src="${gsBoardTop()}" alt="" style="left:${TV_C.x - 380}px;top:${TV_C.y - 191}px;width:760px">
       <div class="tgoal" style="left:${TV_C.x - D / 2 - 6}px;top:${TV_C.y - D / 2 - 6}px;width:${D + 12}px;height:${D + 12}px"></div>
       <div class="tflour" style="left:${TV_C.x - 200}px;top:${TV_C.y - 175}px;width:400px;height:350px;opacity:${boardDough ? Math.min(1, boardDough.flour || 0) : 0}"></div>
       <div id="tvDoughW" class="${boardDough && boardDough.donut ? "dnd" : ""}" style="left:${TV_C.x - D / 2}px;top:${TV_C.y - D / 2}px;width:${D}px;height:${D}px"><div class="dclip"><img class="db" src="assets/dough_top.webp" alt=""><img class="ds" src="assets/dough_sheet.webp" alt=""><div class="thk"></div></div></div>
@@ -7585,7 +7587,7 @@ const oilDark = () => S.kaz.oil > 0.001 ? 1 - S.kaz.oil : 0;
 const oilFilter = () => { const d = oilDark(); return `sepia(${(d * .9).toFixed(2)}) brightness(${(1 - d * .45).toFixed(2)}) saturate(${(1 + d * .8).toFixed(2)})`; };
 function drawDn() {
   drawBoxStack();
-  $("kazImg").src = S.kaz.oil > 0.001 ? "assets/kazan_oil.webp" : "assets/kazan.webp";
+  { const o = S.kaz.oil > 0.001, u = gsOn("kazan", "kalina") ? snp(o ? "nk_gs_kazan_oil" : "nk_gs_kazan") : o ? "assets/kazan_oil.webp" : "assets/kazan.webp", e = $("kazImg"); if (e.getAttribute("src") !== u) e.src = u; }
   $("kazDark").style.opacity = Math.min(.8, oilDark() * 1.1).toFixed(2);
   $("fburner").classList.toggle("on", !!fry);
   $("fknob").style.transform = `rotate(${fry ? 100 : 0}deg)`;
@@ -11016,6 +11018,9 @@ body.inCarol #hud { visibility: hidden; }
 .xmNeed { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; } .xmNeed .mi { width: 38px; height: 38px; object-fit: contain; }
 .xmNeed .nb { position: relative; width: 330px; height: 36px; border-radius: 999px; background: rgba(31,26,23,.1); overflow: hidden; } .xmNeed .nb i { position: absolute; left: 0; top: 0; bottom: 0; background: #F2B84B; } .xmNeed.ok .nb i { background: #7DC98B; }
 .xmNeed .nb b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; } #xmBig .nbt { font-size: 18px; color: rgba(31,26,23,.7); margin: 0 0 14px; }
+
+/* 25.12 a skin out of a present */
+.cgift .w .rn.sk { font-size: 24px; line-height: 1.1; padding-bottom: 18px; } .cgift .w img.g.sk { width: 96px; height: auto; margin-bottom: 18px; }
 </style>
 <script>
 /* ======================= piece 4а of the winter (11–12.12): mittens, the Рождественский магазин =======================
@@ -15446,7 +15451,7 @@ function carEnd() {
   CAR.st = "end"; cEl.classList.remove("solo", "vsolo"); cancelAnimationFrame(CAR.raf); CAR.src = null; $("cPlay").hidden = true; const n = carStarN(), h = CAR.h, pay = carPrize(h, n),  acc = Math.min(100, carShare() * 100), key = h.s + ":" + h.lv;
   let gift = 0, won = null;
   if (n) { if (!CAR_TEST) { h.st = n; h.at = CAR.at0; if (h.ls) S.car.tr = Math.max(S.car.tr || 0, h.ls); } if (n === 3 && !h.ls) { S.car.s3++; if (h.lv === 2 && CAR_DATA.songs[h.s].lv === 2) S.car.sh = (S.car.sh || 0) + 1; } gift = carGift(h, n); if (gift) won = carGiftRoll(gift); S.car.best[key] = Math.max(S.car.best[key] || 0, Math.round(acc * 10) / 10); mitAdd(pay); sfx("star"); }
-  carCard(`<h2>${CAR_DATA.songs[h.s].name}</h2>${carStars(n)}<div class="cacc">Точность ${acc.toFixed(1).replace(".", ",")}%</div>${S.car.duo ? carDuo() : ""}${n ? `<div class="cpay">+${pay} ${MIT_IMG}</div>` : `<p>Дверь не открылась.</p>`}${gift ? `<button class="cgift" id="cGift" aria-label="Открыть подарок"><img class="o" src="${carGiftPic(gift, "open")}" alt=""><span class="w">${won.snow ? "Рецепт «Снежки»" : won.rec ? `<span class="rn">Рецепт<br>${won.rec}</span><img class="g" src="assets/${won.pic}.webp" alt="">` : won.id ? `+${won.n} <img class="g" src="${img(won.id)}" alt="${ITEMS[won.id].name}">` : `+${won.m} ${MIT_IMG}`}</span><img class="c" src="${carGiftPic(gift, "closed")}" alt=""><img class="l" src="${carGiftPic(gift, "lid")}" alt=""></button>` : ""}
+  carCard(`<h2>${CAR_DATA.songs[h.s].name}</h2>${carStars(n)}<div class="cacc">Точность ${acc.toFixed(1).replace(".", ",")}%</div>${S.car.duo ? carDuo() : ""}${n ? `<div class="cpay">+${pay} ${MIT_IMG}</div>` : `<p>Дверь не открылась.</p>`}${gift ? `<button class="cgift" id="cGift" aria-label="Открыть подарок"><img class="o" src="${carGiftPic(gift, "open")}" alt=""><span class="w">${won.snow ? "Рецепт «Снежки»" : won.sk ? `<span class="rn sk">${won.sk}</span><img class="g sk" src="${won.src}" alt="">` : won.rec ? `<span class="rn">Рецепт<br>${won.rec}</span><img class="g" src="assets/${won.pic}.webp" alt="">` : won.id ? `+${won.n} <img class="g" src="${img(won.id)}" alt="${ITEMS[won.id].name}">` : `+${won.m} ${MIT_IMG}`}</span><img class="c" src="${carGiftPic(gift, "closed")}" alt=""><img class="l" src="${carGiftPic(gift, "lid")}" alt=""></button>` : ""}
     <div class="ccnt">${[3, 2, 1, 0].map(m => `<span class="m${m}">${CAR_MARK[m]} <b>${CAR.cnt[m]}</b></span>`).join("")}</div><div class="crow">${n && !CAR_TEST ? "" : `<button class="btn" data-a="go" data-h="${CAR.hi}">Ещё раз</button>`}<button class="btn${n && !CAR_TEST ? "" : " ghost"}" data-a="exit">В город</button></div>`, gift ? "gifted" : "");
   if (gift) $("cGift").onclick = () => { if ($("cGift").classList.contains("on")) return; $("cGift").classList.add("on"); sfx("star"); };      // what is inside is already counted, so nothing is lost if the page closes
 }
@@ -15640,7 +15645,7 @@ function snClose() {
 const snShXY = i => { const r = SNF.sheet, h = r.w * 224 / 520; return { x: r.x + SN_AT[i][0] * r.w, y: r.y + SN_AT[i][1] * h, d: SN_DIA[i] * r.w }; };
 function snFormOpen() {
   const F = SNF;
-  $("snv").insertAdjacentHTML("afterbegin", `<img src="assets/board_top.webp" alt="" style="left:36px;top:126px;width:712px"><img src="${snp("sn_sheet")}" alt="Противень" style="left:${F.sheet.x}px;top:${F.sheet.y}px;width:${F.sheet.w}px">
+  $("snv").insertAdjacentHTML("afterbegin", `<img class="gsbt" src="${gsBoardTop()}" alt="" style="left:36px;top:126px;width:712px"><img src="${snp("sn_sheet")}" alt="Противень" style="left:${F.sheet.x}px;top:${F.sheet.y}px;width:${F.sheet.w}px">
     <img id="snNut" src="${snp("sn_nut")}" alt="Орех для размера" style="left:${F.nut.x}px;top:${F.nut.y}px;width:${F.nut.w}px"><div id="snLump"><img src="${snp("sn_lump")}" alt="Тесто"></div><div id="snBalls"></div>`);
   $("snLump").onpointerdown = snPinch; snFormDraw();
 }
@@ -16037,7 +16042,7 @@ const nkBox = (cls, html) => {
   }
   const have = nkHave();
   nkBox("nkc", `${nkPics()}<div class="btx"><h2>Набор «Щелкунчик»</h2><p>Плита, кастрюля и чайник «Щелкунчик» и рецепт глинтвейна.</p>${have ? `<p>Сменить вещи можно в приложении «Скины».</p><span class="xmBuy have">✓ Есть</span>` : `<p class="xmNo" id="xmNo"></p><button class="xmBuy" id="nkBuy">${NK_PRICE}</button>`}</div>`);
-  if (!have) $("nkBuy").onclick = e => { e.stopPropagation(); $("xmNo").textContent = "Шутка! Соня, положи мамину карту на место."; $("nkBuy").textContent = "Не продаётся"; };      // her joke (25.12); no money is taken anywhere in the game
+  if (!have) $("nkBuy").onclick = e => { e.stopPropagation(); $("xmNo").textContent = "Соня, положи мамину карту на место."; $("nkBuy").textContent = "Не продаётся"; };      // her joke (25.12); no money is taken anywhere in the game
 }; }
 // a code: a word → a prize
 const NK_PRIZE = {
@@ -16140,6 +16145,45 @@ const xmBar = (have, need, img) => `<div class="xmNeed${have >= need ? " ok" : "
   $("admBody").insertAdjacentHTML("beforeend", `<div class="arow"><b>Панеттоне</b><button id="admPan0">Купить по-настоящему: пустой счёт</button><button id="admPan1">Купить по-настоящему: всё собрано</button></div>`);
   const go = (m, s) => { S.own = S.own.filter(x => !/^panettone:/.test(x)); S.mit = m; S.car.col = s; S.xm.on = true; save(); $("admin").hidden = true; openXmas(); };
   $("admPan0").onclick = () => go(1200, 7); $("admPan1").onclick = () => go(14000, 46);
+}; }
+
+/* ===== 25.12 (user): two skins that fall out of the presents of the carols: the kazan «Калина» and the board «Зимний лес» (her pictures nk_gs_*, the oil is the game's own) ===== */
+SKINS.kazan = { name: "Казан", img: $("kazImg").getAttribute("src").replace("_oil", ""), list: [{ id: "plain", name: "Обычный", price: 0, f: "" }, { id: "kalina", name: "Калина", price: 0, f: "", adv: true, src: snp("nk_gs_kazan") }] };
+SKINS.board = { name: "Доска", img: $("board").getAttribute("src"), list: [{ id: "plain", name: "Обычная", price: 0, f: "" }, { id: "forest", name: "Зимний лес", price: 0, f: "", adv: true, src: snp("nk_gs_board") }] };
+["kazan", "board"].forEach(k => { S.skins[k] = S.skins[k] || "plain"; if (!S.skinOwn.includes(k + ":plain")) S.skinOwn.push(k + ":plain"); });
+const GS_PLAIN = { board: SKINS.board.img, top: $("frPot").getAttribute("src") };
+let gsSig = "";
+function gsApply() {
+  const kz = gsOn("kazan", "kalina"), bd = gsOn("board", "forest"), sig = kz + "," + bd; if (sig === gsSig) return; gsSig = sig;
+  $("board").src = bd ? snp("nk_gs_board") : GS_PLAIN.board; $("frPot").src = kz ? snp("nk_gs_kazan_top") : GS_PLAIN.top;
+  document.querySelectorAll(".gsbt").forEach(e => { e.src = gsBoardTop(); });
+  if (kz) new Image().src = snp("nk_gs_kazan_oil"); if (bd) new Image().src = snp("nk_gs_board_top");
+  drawDn();
+}
+{ const a0 = applySkins; applySkins = function () { a0.apply(this, arguments); gsApply(); }; }
+gsApply();
+// a present of a carol: k = the part of a skin that is not there yet (taken from the goods); after 14 presents without one it falls for sure
+const GS_DROP = [["kazan:kalina", "Казан", "«Калина»", "nk_gs_kazan"], ["board:forest", "Доска", "«Зимний лес»", "nk_gs_board"]], GS_CH = { 1: .06, 2: .15 };
+const gsMiss = () => GS_DROP.filter(d => !S.skinOwn.includes(d[0]));
+function gsGive(d) { if (!S.skinOwn.includes(d[0])) S.skinOwn.push(d[0]); const [k, id] = d[0].split(":"); S.skins[k] = id; save(); applySkins(); return { sk: d[1] + "<br>" + d[2], src: snp(d[3]) }; }
+{ const r0 = carGiftRoll; carGiftRoll = function (g) {
+  const l = gsMiss(); S.car.gk = (S.car.gk || 0) + 1;
+  if (l.length && (S.car.gk >= 15 || Math.random() < GS_CH[g])) { S.car.gk = 0; S.car.gc = (S.car.gc || 0) + (g === 2 ? 3 : 1); return gsGive(l[Math.floor(Math.random() * l.length)]); }
+  return r0.apply(this, arguments);
+}; }
+// 25.12 (user): the panettone is the prize of the secret quest, so it is not sold; the lemon cream belongs to it. in their place stands the recipe «Снежки» until the lollipops are ready
+const PAN_QUEST = true;
+if (PAN_QUEST) {
+  for (const id of ["panettone", "cream_lemon"]) { const i = XM_ITEMS.findIndex(x => x.id === id); if (i >= 0) XM_ITEMS.splice(i, 1); }
+  XM_ITEMS.push({ g: "rec", id: "snowrec", up: true, name: "Снежки", price: 2000, img: "sn_cup6", desc: "Рассыпчатое печенье с грецким орехом в сахарной пудре. Гости начнут его просить.",
+    have: () => S.own.includes("snowball:plain"), buy: () => { if (!S.own.includes("snowball:plain")) S.own.push("snowball:plain"); snBook(); applyLocks(); drawPantry(); } });
+}
+{ const d0 = drawAdmin; drawAdmin = function () {
+  d0.apply(this, arguments);
+  if (PAN_QUEST && $("admPan0")) $("admPan0").parentNode.remove();
+  $("admBody").insertAdjacentHTML("beforeend", `<div class="arow"><b>Скины из подарков</b><button id="admGs1">Получить казан и доску</button><button id="admGs0">Забрать</button></div>`);
+  $("admGs1").onclick = () => { GS_DROP.forEach(gsGive); drawAdmin(); };
+  $("admGs0").onclick = () => { GS_DROP.forEach(d => { S.skinOwn = S.skinOwn.filter(x => x !== d[0]); S.skins[d[0].split(":")[0]] = "plain"; }); save(); applySkins(); drawAdmin(); };
 }; }
 </script>
 </body></html>
