@@ -11021,6 +11021,8 @@ body.inCarol #hud { visibility: hidden; }
 
 /* 25.12 a skin out of a present */
 .cgift .w .rn.sk { font-size: 24px; line-height: 1.1; padding-bottom: 18px; } .cgift .w img.g.sk { width: 96px; height: auto; margin-bottom: 18px; }
+/* 26.12 songs that are not in the book yet */
+.cbs.lock { opacity: .45; } .cbook h2 .cball + .cball { margin-left: 14px; } .cnew { font: 700 24px var(--g-font); margin: 2px 0 0; }
 </style>
 <script>
 /* ======================= piece 4а of the winter (11–12.12): mittens, the Рождественский магазин =======================
@@ -15011,7 +15013,10 @@ S.car = S.car || {}; S.car.s3 = S.car.s3 || 0; S.car.tam = S.car.tam || 0; S.car
 }
 const carOn = () => typeof xmOn === "function" && xmOn();
 const carPool = lv => Object.keys(CAR_DATA.songs).filter(k => CAR_DATA.songs[k].lv === lv);
-const carFree = () => CAR_TEST || S.car.s3 >= CAR_NEED3, carAny = () => CAR_TEST || (carFree() && (S.car.sh || 0) >= CAR_NEEDH);      // the rhythm, later the song too can be chosen
+// 26.12 (user): 3 stars = the song is in the song book for ever and can be chosen at any house; all the songs are there = the rhythm can be chosen too
+const CAR_KEYS = Object.keys(CAR_DATA.songs), carTst = () => CAR_TEST && !S.car.real;      // «Тест»: everything can be chosen, unless the rules of the game are switched on in the test panel
+const carGot = k => !!(S.car.nt && S.car.nt[k]), carGotN = () => CAR_KEYS.filter(carGot).length;
+const carFree = () => carTst() || carGotN() === CAR_KEYS.length, carAny = () => carTst() || carGotN() > 0;
 // three houses of this evening: made once and saved, so a reload changes nothing
 function carHouses() {
   const c = S.car;
@@ -15024,7 +15029,7 @@ function carMore() {
   const c = S.car, used = c.h.map(h => h.s); while (c.h.length < carNum()) { const q = (c.tr || 0) + c.h.filter(h => h.ls && !h.st).length; c.h.push(q < CAR_LESSON.length ? carLesson(q) : carHouse(carDice(CAR_SW), carDice(CAR_LW), used)); used.push(c.h[c.h.length - 1].s); }
 }
 function carDice(w) { let r = Math.random() * w.reduce((a, b) => a + b); for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return i; return 0; }
-function carHouse(sd, lv, used) { const b = k => k.replace("_x", ""); let p = carPool(sd).filter(k => !used.some(u => b(u) === b(k))); if (!p.length) p = carPool(sd); return { s: rnd(p), lv, st: 0, seed: carSeed() }; }      // any song can come with any rhythm
+function carHouse(sd, lv, used) { const b = k => k.replace("_x", ""); const free = l => l.filter(k => !used.some(u => b(u) === b(k))), miss = l => free(l).filter(k => !carGot(k)); let p = miss(carPool(sd)); if (!p.length) p = miss(CAR_KEYS); if (!p.length) p = free(carPool(sd)); if (!p.length) p = carPool(sd); return { s: rnd(p), lv, st: 0, seed: carSeed() }; }      // any song can come with any rhythm
 const carSeed = () => 1 + Math.floor(Math.random() * 1e6);
 const carPrize = (h, n) => { const p = CAR_PRIZE[h.lv] * CAR_SK[CAR_DATA.songs[h.s].lv] * CAR_PART[n]; return n ? Math.round(Math.max(5, Math.round(p / 5) * 5) * CAR_BAG[S.car.bag || 0]) : 0; };
 // gifts (user, 23.12): none on the easy rhythm; 1 = a gift, 2 = a golden one; an easy song gives less
@@ -15261,18 +15266,19 @@ function carTownNear(x, y, L) {
   if (k === CAR.at) return; CAR.at = k; carKnockDraw();
 }
 function carKnockDraw() {
-  const e = $("carKnock"); e.hidden = !CAR.at; if (!CAR.at) return; const H = carHouses(), i = H.findIndex(h => !h.st), h = H[i], f = carFree() && !h.ls, D = CAR_DATA.songs[h.s], b = (on, a, x, t, c = "") => `<button data-a="${a}" data-h="${i}" ${x} class="${c}${on ? " on" : ""}">${t}</button>`;
-  e.innerHTML = `${CAR_TEST ? `<div class="clvs cless"><span>Обучение, дом</span>${CAR_LESSON.map((q, k) => b(h.ls === k + 1, "less", `data-l="${k}"`, k + 1, "lv0")).join("")}</div>` : ""}<div class="ck1"><b>${D.name}</b><span class="cprize">до ${carPrize(h, 3)} ${MIT_IMG}</span><button class="btn" data-a="go" data-h="${i}">Постучать</button></div>
+  const e = $("carKnock"); e.hidden = !CAR.at; if (!CAR.at) return; const H = carHouses(), i = H.findIndex(h => !h.st), h = H[i], f = carFree() && !(h.ls && !carTst()), D = CAR_DATA.songs[h.s], b = (on, a, x, t, c = "") => `<button data-a="${a}" data-h="${i}" ${x} class="${c}${on ? " on" : ""}">${t}</button>`;
+  e.innerHTML = `${carTst() ? `<div class="clvs cless"><span>Обучение, дом</span>${CAR_LESSON.map((q, k) => b(h.ls === k + 1, "less", `data-l="${k}"`, k + 1, "lv0")).join("")}</div>` : ""}<div class="ck1"><b>${D.name}</b><span class="cprize">до ${carPrize(h, 3)} ${MIT_IMG}</span><button class="btn" data-a="go" data-h="${i}">Постучать</button></div>
     <div class="ck2"><span>Песня <b class="clv lv${D.lv + 1}">${CAR_SONG[D.lv]}</b></span><span>Ритм <b class="clv lv${h.lv + 1}">${CAR_RHY[h.lv]}</b></span>${[2, 3].filter(n => carGift(h, n)).map(n => `<span class="cgw">${`<img src="assets/star_big.webp" alt="">`.repeat(n)}<img class="g" src="${carGiftPic(carGift(h, n), "closed")}" alt="${carGift(h, n) === 2 ? "золотой подарок" : "подарок"}"></span>`).join("")}</div>
     <div class="ck3"><div class="clvs">${b(!S.car.duo, "duo", 'data-l="0"', "Один", "dk")}${b(S.car.duo, "duo", 'data-l="1"', "Вдвоём", "dk")}</div>${f ? `<div class="clvs">${CAR_RHY.map((n, l) => b(l === h.lv, "lv", `data-l="${l}"`, n, "lv" + (l + 1))).join("")}</div>` : ""}<button class="btn ghost cbk" data-a="book" data-h="${i}">${carAny() && !h.ls ? "Выбрать песню" : "Песенник"}</button></div>
-    ${h.ls && !CAR_TEST ? `<small>Обучение: дом ${h.ls} из ${CAR_LESSON.length}</small>` : !f ? `<small>Колядок на 3 звезды: ${S.car.s3} из ${CAR_NEED3}. Потом ритм можно выбирать.</small>` : !carAny() ? `<small>Сложных песен на сложном ритме на 3 звезды: ${S.car.sh || 0} из ${CAR_NEEDH}. Потом можно выбирать и песню.</small>` : ""}${S.sndOff ? `<small>Звук в игре выключен. <button class="clink" data-a="snd">Включить</button></small>` : ""}`;
+    ${h.ls && !carTst() ? `<small>Обучение: дом ${h.ls} из ${CAR_LESSON.length}</small>` : !f ? `<small>${carGot(h.s) ? "Эта песня уже в Песеннике. " : "3 звезды, и песня в Песеннике. "}Собрано ${carGotN()} из ${CAR_KEYS.length}, со всеми можно выбирать ритм.</small>` : ""}${S.sndOff ? `<small>Звук в игре выключен. <button class="clink" data-a="snd">Включить</button></small>` : ""}`;
 }
 /* ---------- the song book: every song, the best stars on every rhythm ---------- */
 $("stage").insertAdjacentHTML("beforeend", `<div id="carBook" hidden></div>`);
+function carNote(k) { S.car.nt = S.car.nt || {}; if (S.car.nt[k]) return false; S.car.nt[k] = 1; save(); return true; }      // 3 stars: the song is new in the book
 const carBestN = (k, l) => carSt(k, l).filter(x => (S.car.best[k + ":" + l] || 0) >= x * 100).length;
 function carBook(i) {      // i = the house that chooses a song; without it the book is only for looking
-  const H = i >= 0 ? carHouses() : null, h = H && H[i], pick = h && carAny() && (CAR_TEST || !h.ls), S1 = Object.keys(CAR_DATA.songs), all = S1.reduce((a, k) => a + [0, 1, 2].reduce((x, l) => x + carBestN(k, l), 0), 0), e = $("carBook"); e.hidden = false;
-  e.innerHTML = `<div class="cbook"><h2>Песенник <span class="cball"><img src="assets/star_big.webp" alt="">${all} из ${S1.length * 9}</span></h2><div class="cbcols">${[0, 1, 2].map(l => `<div><h3>Песня <b class="clv lv${l + 1}">${CAR_SONG[l]}</b></h3>${carPool(l).map(k => `<${pick ? "button" : "div"} class="cbs${h && h.s === k ? " on" : ""}" ${pick ? `data-s="${k}"` : ""}><span class="nm">${CAR_DATA.songs[k].name}</span><span class="st">${[0, 1, 2].map(q => { const n = carBestN(k, q); return `<i class="lv${q + 1}${n ? "" : " no"}">${[1, 2, 3].map(z => `<img src="assets/star_big.webp" class="${z <= n ? "on" : ""}" alt="">`).join("")}</i>`; }).join("")}</span></${pick ? "button" : "div"}>`).join("")}</div>`).join("")}</div>
+  const H = i >= 0 ? carHouses() : null, h = H && H[i], pick = h && carAny() && (carTst() || !h.ls), can = k => pick && (carTst() || carGot(k)), S1 = Object.keys(CAR_DATA.songs), all = S1.reduce((a, k) => a + [0, 1, 2].reduce((x, l) => x + carBestN(k, l), 0), 0), e = $("carBook"); e.hidden = false;
+  e.innerHTML = `<div class="cbook"><h2>Песенник <span class="cball">${carGotN()} из ${S1.length} песен</span><span class="cball"><img src="assets/star_big.webp" alt="">${all} из ${S1.length * 9}</span></h2><div class="cbcols">${[0, 1, 2].map(l => `<div><h3>Песня <b class="clv lv${l + 1}">${CAR_SONG[l]}</b></h3>${carPool(l).map(k => `<${can(k) ? "button" : "div"} class="cbs${h && h.s === k ? " on" : ""}${carGot(k) || carTst() ? "" : " lock"}" ${can(k) ? `data-s="${k}"` : ""}><span class="nm">${CAR_DATA.songs[k].name}</span><span class="st">${[0, 1, 2].map(q => { const n = carBestN(k, q); return `<i class="lv${q + 1}${n ? "" : " no"}">${[1, 2, 3].map(z => `<img src="assets/star_big.webp" class="${z <= n ? "on" : ""}" alt="">`).join("")}</i>`; }).join("")}</span></${can(k) ? "button" : "div"}>`).join("")}</div>`).join("")}</div>
     <div class="cbf"><span class="cbl">Ритм: ${CAR_RHY.map((n, q) => `<b class="clv lv${q + 1}">${n}</b>`).join("")}</span><button class="btn" data-x="1">Закрыть</button></div></div>`;
   e.onclick = v => { const b = v.target.closest("[data-s],[data-x]"); if (!b && v.target !== e) return; sfx("click"); if (b && b.dataset.s) { const g = H[i]; if (g.s !== b.dataset.s || g.ls) { delete g.ls; g.s = b.dataset.s; g.seed = carSeed(); save(); } carKnockDraw(); } e.hidden = true; e.innerHTML = ""; };
 }
@@ -15451,7 +15457,7 @@ function carEnd() {
   CAR.st = "end"; cEl.classList.remove("solo", "vsolo"); cancelAnimationFrame(CAR.raf); CAR.src = null; $("cPlay").hidden = true; const n = carStarN(), h = CAR.h, pay = carPrize(h, n),  acc = Math.min(100, carShare() * 100), key = h.s + ":" + h.lv;
   let gift = 0, won = null;
   if (n) { if (!CAR_TEST) { h.st = n; h.at = CAR.at0; if (h.ls) S.car.tr = Math.max(S.car.tr || 0, h.ls); } if (n === 3 && !h.ls) { S.car.s3++; if (h.lv === 2 && CAR_DATA.songs[h.s].lv === 2) S.car.sh = (S.car.sh || 0) + 1; } gift = carGift(h, n); if (gift) won = carGiftRoll(gift); S.car.best[key] = Math.max(S.car.best[key] || 0, Math.round(acc * 10) / 10); mitAdd(pay); sfx("star"); }
-  carCard(`<h2>${CAR_DATA.songs[h.s].name}</h2>${carStars(n)}<div class="cacc">Точность ${acc.toFixed(1).replace(".", ",")}%</div>${S.car.duo ? carDuo() : ""}${n ? `<div class="cpay">+${pay} ${MIT_IMG}</div>` : `<p>Дверь не открылась.</p>`}${gift ? `<button class="cgift" id="cGift" aria-label="Открыть подарок"><img class="o" src="${carGiftPic(gift, "open")}" alt=""><span class="w">${won.snow ? "Рецепт «Снежки»" : won.sk ? `<span class="rn sk">${won.sk}</span><img class="g sk" src="${won.src}" alt="">` : won.rec ? `<span class="rn">Рецепт<br>${won.rec}</span><img class="g" src="assets/${won.pic}.webp" alt="">` : won.id ? `+${won.n} <img class="g" src="${img(won.id)}" alt="${ITEMS[won.id].name}">` : `+${won.m} ${MIT_IMG}`}</span><img class="c" src="${carGiftPic(gift, "closed")}" alt=""><img class="l" src="${carGiftPic(gift, "lid")}" alt=""></button>` : ""}
+  carCard(`<h2>${CAR_DATA.songs[h.s].name}</h2>${carStars(n)}${n === 3 && carNote(h.s) ? `<div class="cnew">Песенник: ${carGotN()} из ${CAR_KEYS.length}</div>` : ""}<div class="cacc">Точность ${acc.toFixed(1).replace(".", ",")}%</div>${S.car.duo ? carDuo() : ""}${n ? `<div class="cpay">+${pay} ${MIT_IMG}</div>` : `<p>Дверь не открылась.</p>`}${gift ? `<button class="cgift" id="cGift" aria-label="Открыть подарок"><img class="o" src="${carGiftPic(gift, "open")}" alt=""><span class="w">${won.snow ? "Рецепт «Снежки»" : won.sk ? `<span class="rn sk">${won.sk}</span><img class="g sk" src="${won.src}" alt="">` : won.rec ? `<span class="rn">Рецепт<br>${won.rec}</span><img class="g" src="assets/${won.pic}.webp" alt="">` : won.id ? `+${won.n} <img class="g" src="${img(won.id)}" alt="${ITEMS[won.id].name}">` : `+${won.m} ${MIT_IMG}`}</span><img class="c" src="${carGiftPic(gift, "closed")}" alt=""><img class="l" src="${carGiftPic(gift, "lid")}" alt=""></button>` : ""}
     <div class="ccnt">${[3, 2, 1, 0].map(m => `<span class="m${m}">${CAR_MARK[m]} <b>${CAR.cnt[m]}</b></span>`).join("")}</div><div class="crow">${n && !CAR_TEST ? "" : `<button class="btn" data-a="go" data-h="${CAR.hi}">Ещё раз</button>`}<button class="btn${n && !CAR_TEST ? "" : " ghost"}" data-a="exit">В город</button></div>`, gift ? "gifted" : "");
   if (gift) $("cGift").onclick = () => { if ($("cGift").classList.contains("on")) return; $("cGift").classList.add("on"); sfx("star"); };      // what is inside is already counted, so nothing is lost if the page closes
 }
@@ -16171,17 +16177,18 @@ function gsGive(d) { if (!S.skinOwn.includes(d[0])) S.skinOwn.push(d[0]); const 
   if (l.length && (S.car.gk >= 15 || Math.random() < GS_CH[g])) { S.car.gk = 0; S.car.gc = (S.car.gc || 0) + (g === 2 ? 3 : 1); return gsGive(l[Math.floor(Math.random() * l.length)]); }
   return r0.apply(this, arguments);
 }; }
-// 25.12 (user): the panettone is the prize of the secret quest, so it is not sold; the lemon cream belongs to it. in their place stands the recipe «Снежки» until the lollipops are ready
+// 25.12 (user): the panettone is the prize of the secret quest, so it is not sold; the lemon cream belongs to it
 const PAN_QUEST = true;
 if (PAN_QUEST) {
   for (const id of ["panettone", "cream_lemon"]) { const i = XM_ITEMS.findIndex(x => x.id === id); if (i >= 0) XM_ITEMS.splice(i, 1); }
-  XM_ITEMS.push({ g: "rec", id: "snowrec", up: true, name: "Снежки", price: 2000, img: "sn_cup6", desc: "Рассыпчатое печенье с грецким орехом в сахарной пудре. Гости начнут его просить.",
-    have: () => S.own.includes("snowball:plain"), buy: () => { if (!S.own.includes("snowball:plain")) S.own.push("snowball:plain"); snBook(); applyLocks(); drawPantry(); } });
 }
 { const d0 = drawAdmin; drawAdmin = function () {
   d0.apply(this, arguments);
   if (PAN_QUEST && $("admPan0")) $("admPan0").parentNode.remove();
-  $("admBody").insertAdjacentHTML("beforeend", `<div class="arow"><b>Скины из подарков</b><button id="admGs1">Получить казан и доску</button><button id="admGs0">Забрать</button></div>`);
+  $("admBody").insertAdjacentHTML("beforeend", `<div class="arow"><b>Скины из подарков</b><button id="admGs1">Получить казан и доску</button><button id="admGs0">Забрать</button></div>
+    <div class="arow"><b>Песни колядок</b><button id="admSg0">Правила как в игре: Песенник пустой</button><button id="admSg1">Как в игре: не хватает двух песен</button><button id="admSg2">Любая песня и ритм</button></div>`);
+  const sg = (real, n) => { S.car.real = real; S.car.nt = Object.fromEntries(CAR_KEYS.slice(0, n).map(k => [k, 1])); S.car.tr = CAR_LESSON.length; S.car.d = 0; save(); carKnockDraw(); drawAdmin(); };
+  $("admSg0").onclick = () => sg(1, 0); $("admSg1").onclick = () => sg(1, CAR_KEYS.length - 2); $("admSg2").onclick = () => sg(0, 0);
   $("admGs1").onclick = () => { GS_DROP.forEach(gsGive); drawAdmin(); };
   $("admGs0").onclick = () => { GS_DROP.forEach(d => { S.skinOwn = S.skinOwn.filter(x => x !== d[0]); S.skins[d[0].split(":")[0]] = "plain"; }); save(); applySkins(); drawAdmin(); };
 }; }
