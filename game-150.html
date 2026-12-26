@@ -11030,8 +11030,6 @@ body.inCarol #hud { visibility: hidden; }
 #snRoll.warm .snr .panwisp { display: block; }
 .snr.crk { z-index: 0; } .snr.crk::before { display: none; }
 .snr.crk img { position: absolute; }
-.sncup { position: absolute; z-index: 33; pointer-events: none; filter: drop-shadow(0 6px 5px rgba(50,25,10,.3)); }
-.sncup img { position: absolute; left: 0; top: 0; width: 100%; } .sncup .f { opacity: 0; transition: opacity .16s; }
 .snhop { position: absolute; width: 44px; transform: translate(-50%, -50%); z-index: 34; pointer-events: none; }
 /* 26.12: the balls lie in one neat heap; the lump, the heap and the powder on our board */
 .snT { display: block; width: 100%; aspect-ratio: 520 / 224; }
@@ -16132,33 +16130,44 @@ function snFinish(v) {
   setTimeout(() => { if (snV === v) snClose(); }, 1150);
 }
 
-/* ---------- «Выдача»: the guest asks for 1, 3 or 6; the paper cup fills by itself ---------- */
-const SN_CUP = { 1: ["sn_cup1", 204 / 240, .8, .3], 3: ["sn_cup3", 255 / 260, 1, .22], 6: ["sn_cup6", 398 / 260, 1, .33] };      // picture, height, width, where the rim is
+/* ---------- «Выдача»: every ball put there falls into the same paper cup; the cup grows: 1, up to 3, up to 6 (user 26.12 22:30) ---------- */
+const SN_CUP = { 1: ["sn_cup1", 204 / 240, .8, .3], 2: ["sn_cup2", 255 / 260, 1, .22], 3: ["sn_cup3", 255 / 260, 1, .22], 4: ["sn_cup4", 398 / 260, 1, .33], 5: ["sn_cup5", 398 / 260, 1, .33], 6: ["sn_cup6", 398 / 260, 1, .33] };      // picture, height, width, where the rim is
 snPackHTML = function (g, w) { const c = SN_CUP[g.n] || SN_CUP[1], k = Math.round(w * c[2]); return `<img src="${snp(c[0])}" alt="" style="width:${k}px;margin-left:${Math.round((w - k) / 2)}px${g.bad ? ";filter:sepia(.12) brightness(.93)" : ""}">`; };
-function snWant() { if (!order || !waiting || order.chal) return null; const l = oItems(order).filter(e => e.type === "snowball"); otray.forEach(g => { if (!g.snow) return; const i = l.findIndex(e => e.n === g.n); if (i >= 0) l.splice(i, 1); }); return l[0] || null; }
-let snPk = 0;
+// the wishes of the guest that no cup on the tray fulfils yet, and the cups that fulfil none
+function snWant() {
+  const w = !order || !waiting || order.chal ? [] : oItems(order).filter(e => e.type === "snowball").map(e => e.n || 1), c = [];
+  otray.forEach(g => { if (!g.snow) return; const i = w.indexOf(g.n); if (i >= 0) w.splice(i, 1); else c.push(g); });
+  return { w, c };
+}
+const snGoal = g => { const { w, c } = snWant(); return c.includes(g) ? w.filter(n => n > g.n).sort((a, b) => a - b)[0] || 0 : 0; };      // how many balls this cup still grows to
+{ const d0 = dishMini; dishMini = g => { const h = d0(g); if (!g.snow) return h; return `<div class="snmini" data-sn="${otray.indexOf(g)}">${h}</div>`; }; }
+// the plate «Поднос»: while a cup is being filled it counts the balls, not the dishes
+{ const d0 = drawOtray; drawOtray = function () { d0(); const g = otray.find(g => g.snow && snGoal(g)), t = g && $("otrayK").querySelector("small"); if (t) t.textContent = `${g.n} из ${snGoal(g)}`; }; }
+const snFull = () => otray.length >= otNeed() && !otray.some(g => (g.snow && snGoal(g)) || (g.box && g.items.length < g.box));
+// a dish put beside a cup that is not full yet: the page stays in the kitchen
+{ const s0 = serveNow; serveNow = function (it) {
+  if (order && !order.chal && !order.tut && otray.some(g => g.snow && snGoal(g))) { otray.length < OT_MAX ? (otray.push(it), beep([760], .05, "triangle", .05), drawOtray(), saveWip()) : (toast("На подносе нет места"), returnDish(it)); return; }
+  return s0.apply(this, arguments);
+}; }
+{ const g0 = giveTray; giveTray = function () {
+  const g = order && waiting && !order.chal && !order.tut ? otray.find(g => g.snow && snGoal(g)) : null; if (!g) return g0();
+  bubble(say(`Снежков пока ${g.n}, а мне нужно ${snGoal(g)}.`)); beep([500, 420], .08, "triangle", .05); setTimeout(() => { if (guestWaits() && !atWork) bubble(""); }, 3000);
+}; }
 snServe = function (d) {
   const back = () => { const r = d.cell && d.cell.isConnected ? rectOf(d.cell) : { x: 900, y: 650, w: 0, h: 0 }; flyBack(r.x + r.w / 2, r.y + r.h / 2); }, no = m => { toast(m); beep([300, 220], .1); back(); };
-  if (!(order && waiting)) return no(nobodyWaits()); if (performance.now() < snPk) return no("Подожди, снежки ещё складываются");
-  const e = snWant(), n = e ? e.n || 1 : 1, a = Math.floor(S.stock.snow), b = Math.floor(S.stock.snow_b);
-  if (a + b < n) return no(`Гость просит ${n}, а готовых снежков ${a + b}`);
-  if (otray.length >= OT_MAX) return no("На подносе нет места");
-  let bad = d.id === "snow_b" ? Math.min(b, n) : Math.max(0, n - a); S.stock.snow_b -= bad; S.stock.snow -= n - bad; addRecent(d.id); save(); drawPantry(); ghost.hidden = true;
-  const g = { snow: true, n, bad }, o = order;
-  // the empty cup stands on the tray, the balls jump in one after another, the last ones stay on top
-  const W = 118 * SN_CUP[n][2], H = W * SN_CUP[n][1], cx = PASS_ST.x + PASS_ST.w / 2, by = PASS_ST.y + PASS_ST.h - 34, T = 260 + n * 170; snPk = performance.now() + T + 420;
-  const c = document.createElement("div"); c.className = "sncup"; Object.assign(c.style, { left: cx - W / 2 + "px", top: by - H + "px", width: W + "px", height: H + "px" });
-  c.innerHTML = `<img src="${snp(SN_CUP[n][0] + "_e")}" alt=""><img class="f" src="${snp(SN_CUP[n][0])}" alt="">`; $("stage").appendChild(c);
-  for (let i = 0; i < n; i++) setTimeout(() => {
-    const m = document.createElement("img"); m.src = img(i < n - bad ? "snow" : "snow_b"); m.alt = ""; m.className = "snhop"; const p = d.p || { x: cx, y: by }; Object.assign(m.style, { left: p.x + "px", top: p.y + "px" }); $("stage").appendChild(m);
-    const rim = by - H + H * SN_CUP[n][3], x = n === 1 ? cx : cx + ((i % 3) - 1) * 18; m.animate([{ left: p.x + "px", top: p.y + "px" }, { left: (p.x + x) / 2 + "px", top: Math.min(p.y, rim) - 70 + "px", offset: .5, easing: "ease-in" }, { left: x + "px", top: rim + 6 + "px", opacity: 1, offset: .93 }, { left: x + "px", top: rim + 22 + "px", opacity: 0 }], { duration: 360, easing: "ease-out", fill: "forwards" }).onfinish = () => { m.remove(); beep([500 + i * 60], .04, "triangle", .035); if (i >= n - (n === 6 ? 3 : 1)) c.lastChild.style.opacity = i === n - 1 ? 1 : .5; };
-  }, 120 + i * 170);
-  setTimeout(() => {      // the full cup takes its place among the other dishes on the tray
-    if (order !== o || !waiting) { c.remove(); returnDish(g); return; }
-    const q = otray.length; serveNow(g); const e = otray.length > q && [...document.querySelectorAll(".otOn")].filter(x => { const b = x.getBoundingClientRect(); return b.width && b.left >= 0 && b.right <= innerWidth; }).map(x => x.lastElementChild && x.lastElementChild.querySelector("img")).filter(Boolean)[0];
-    if (!e) { c.remove(); return; } const a = rectOf(e), s0 = rectOf($("stage")), x = a.x - s0.x, y = a.y - s0.y; e.style.visibility = "hidden";
-    c.animate([{ left: c.style.left, top: c.style.top, width: c.style.width }, { left: x + "px", top: y + "px", width: a.w + "px" }], { duration: 280, easing: "ease-in-out", fill: "forwards" }).onfinish = () => { c.remove(); e.style.visibility = ""; };
-  }, T + 400);
+  if (!(order && waiting)) return no(nobodyWaits()); if (order.chal) return no("Этого нет в списке");
+  if (S.stock[d.id] < 1) return back();
+  const { w, c } = snWant();
+  let g = c.find(q => q.n < 6) || (w.length ? null : otray.filter(q => q.snow && q.n < 6).pop());      // the cup that is being filled; a new one only for one more wish
+  if (!g) { if (otray.length >= OT_MAX) return no("На подносе нет места"); if (!w.length && otray.some(q => q.snow)) return no("В стаканчик помещается 6 снежков"); g = { snow: true, n: 0, bad: 0 }; otray.push(g); }
+  const bad = d.id === "snow_b", n0 = g.n; g.n++; if (bad) g.bad++; S.stock[d.id]--; useSeq++; addRecent(d.id); save(); drawPantry(); ghost.hidden = true; drawOtray(); saveWip();
+  // the ball jumps into the cup; until it lands the cup looks as before
+  const K = SN_CUP[g.n], big = n => n < 2 ? 1 : n < 4 ? 3 : 6, was = n0 && big(n0) === big(g.n) ? SN_CUP[n0][0] : `sn_cup${big(g.n)}_e`, seen = () => { const l = [...document.querySelectorAll(`.otOn .snmini[data-sn="${otray.indexOf(g)}"] img`)]; return l.find(x => { const b = x.getBoundingClientRect(); return b.width && b.left >= 0 && b.right <= innerWidth; }); };
+  const e = seen(), n1 = g.n, land = () => { const x = seen(); if (x && g.n === n1) x.src = snp(K[0]); beep([500 + n1 * 50], .05, "triangle", .04); if (order && waiting && snFull()) setTimeout(() => { if (!lesson && !drag && atWork && snFull()) go(false); }, 600); };
+  if (!(S.lessons || {}).tray && S.tut) lessonStart("tray");
+  if (!e) return land(); e.src = snp(was);
+  const r = rectOf(e), p = d.p || { x: r.x, y: r.y }, x = r.x + r.w / 2, y = r.y + r.h * K[3], m = document.createElement("img"); m.src = img(d.id); m.alt = ""; m.className = "snhop"; Object.assign(m.style, { left: p.x + "px", top: p.y + "px" }); $("stage").appendChild(m);
+  m.animate([{ left: p.x + "px", top: p.y + "px" }, { left: (p.x + x) / 2 + "px", top: Math.min(p.y, r.y) - 60 + "px", offset: .5, easing: "ease-in" }, { left: x + "px", top: y + "px" }], { duration: 320, easing: "ease-out", fill: "forwards" }).onfinish = () => { m.remove(); land(); };
 };
 
 /* ---------- guests ---------- */
@@ -16187,7 +16196,7 @@ REC_HOW.snowball = ["На «Плите» смели в мельнице грец
   "Нажми на кучку шариков, и она окажется у духовки. Поставь шарики в духовку и достань, пока они светлые. Мелкие пекутся быстрее крупных.",
   "Нажми на испечённые шарики: они вернутся на доску. Высыпь на них пудру. Води доску туда-сюда, шарики катятся и собирают пудру. Сначала исчезнет толстый слой, потом тонкий.",
   "Доска чистая, и снежки готовы. От сильного рывка шарик скатится с края и пропадёт. Готовые хранятся долго.",
-  "Гости просят 1, 3 или 6. Перетащи снежок на «Выдачу»: стаканчик наполнится сам."];
+  "Гости просят 1, 3 или 6. Перетаскивай снежки на «Выдачу» по одному: они собираются в один стаканчик."];
 LESSONS.snow1 = { name: "Снежки: орехи и пудра", tab: "kazan", need: () => snowOwned(), steps: [
   { say: "Снежки: рассыпчатое печенье с грецким орехом в сахарной пудре. Начнём с мельницы." },
   { say: "Высыпь в мельницу орехи и крути ручку по кругу. Получится ореховая крошка.", el: $q("millBox"), done: () => S.stock.sn_crumb >= 1 },
@@ -16209,7 +16218,7 @@ LESSONS.snow3 = { name: "Снежки: духовка и пудра", tab: "oven
   const first = pantryCat === "stove" ? (tab === "stove" || tab === "kazan" ? ["nuts", "sugar", "psugar"] : []) : tab === "oven" ? ["psugar", "snow", "snow_b"] : tab === "dough" && bowl.sn ? [...SN_ORDER, "sn_dough"] : [];
   return [...first.filter(id => l.includes(id)), ...l.filter(id => !first.includes(id))];
 }; }
-if (snowOwned()) setTimeout(() => ["sn_cup1", "sn_cup1_e", "sn_b1", "sn_b2", "sn_b3", "sn_b4", "sn_mix1", "sn_mix2", "sn_lump", "sn_lump2", "sn_nut", "sn_raw", "sn_baked", "sn_over", "sn_crack", "sn_crack_b", "sn_pow1", "sn_pow2", "sn_p1", "sn_cup3", "sn_cup3_e", "sn_cup6", "sn_cup6_e"].forEach(n => { new Image().src = snp(n); }), 3000);
+if (snowOwned()) setTimeout(() => ["sn_cup1", "sn_cup1_e", "sn_b1", "sn_b2", "sn_b3", "sn_b4", "sn_mix1", "sn_mix2", "sn_lump", "sn_lump2", "sn_nut", "sn_raw", "sn_baked", "sn_over", "sn_crack", "sn_crack_b", "sn_pow1", "sn_pow2", "sn_p1", "sn_cup3", "sn_cup3_e", "sn_cup6", "sn_cup6_e", "sn_cup2", "sn_cup4", "sn_cup5"].forEach(n => { new Image().src = snp(n); }), 3000);
 try { snMill(); applyLocks(); drawBoard(); drawPieSlots(); if (oven && snOn(oven.pie)) drawOven(); for (const k of Object.keys(places)) if (places[k] && places[k].pie && places[k].pie.sn) drawPlace(k); drawPantry(); drawBowl(); drawOtray(); } catch (e) { console.error("snow restore", e); }
 // what the mayor says inside the close-ups
 setInterval(() => {
