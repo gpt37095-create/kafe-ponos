@@ -6595,7 +6595,7 @@ function endDragCore() {
   if (d.kind === "piece" && glWedgeDrop(d, d.p ? toWorld(d.p) : { x: -1, y: -1 })) return;
   if (station === "stove" && ["fruit", "piece", "bake", "jar", "donut", "spice"].includes(d.kind)) { stoveDrop(d); return; }
   if (d.kind === "donut" && ITEMS[d.id].panet) { panBoardDrop(d); return; }
-  if (d.kind === "donut") { toast("Пончик отдают на «Выдаче»"); const r = d.cell && d.cell.isConnected ? rectOf(d.cell) : { x: 900, y: 650, w: 0, h: 0 }; flyBack(r.x + r.w / 2, r.y + r.h / 2); return; }
+  if (d.kind === "donut") { const it = ITEMS[d.id]; toast(it.lp && it.bad ? "Сломанного петушка можно только выбросить" : `${it.snow ? "Снежок" : it.lp ? "Петушка" : "Пончик"} отдают на «Выдаче»`); const r = d.cell && d.cell.isConnected ? rectOf(d.cell) : { x: 900, y: 650, w: 0, h: 0 }; flyBack(r.x + r.w / 2, r.y + r.h / 2); return; }
   if (d.kind === "jar" && station === "bake") { jamDrop(d); return; }
   if (d.kind === "jar") { toast("Банку подставляют к кастрюле"); const r = d.cell && d.cell.isConnected ? rectOf(d.cell) : { x: 900, y: 650, w: 0, h: 0 }; flyBack(r.x + r.w / 2, r.y + r.h / 2); return; }
   if (d.kind === "spie") { spieDrop(d); return; }
