@@ -2289,6 +2289,14 @@ ITEMS.sn_crumb = { name: "Ореховая крошка", img: snp("sn_crumb"), 
 ITEMS.sn_dough = { name: "Тесто для снежков", img: snp("sn_lump"), cat: "bake", max: 5, hide0: true, snow: true };
 ITEMS.snow = { name: "Снежок", img: snp("sn_p2"), cat: "donut", max: 60, snow: true };
 ITEMS.snow_b = { name: "Снежок", img: snp("sn_p2b"), cat: "donut", max: 60, snow: true, bad: true, tag: "сухой" };
+ITEMS.lp_form = { name: "Форма для петушков", img: snp("nk_lp_form"), cat: "lp", max: 1, hide0: true, lp: true };
+ITEMS.lp_stick = { name: "Палочки", img: snp("nk_lp_sticks"), cat: "lp", max: 40, price: 30, pack: 8, lp: true };
+const LP_C = { gold: "g", red: "r", orange: "o" }, LP_CN = { gold: ["Золотой петушок", "золотых петушка"], red: ["Красный петушок", "красных петушка"], orange: ["Оранжевый петушок", "оранжевых петушка"] };
+for (const c in LP_C) {
+  ITEMS["lp_" + c] = { name: LP_CN[c][0], img: snp("nk_lp_" + LP_C[c]), cat: "donut", max: 60, lp: true, lpc: c };
+  ITEMS["lp_" + c + "_x"] = { name: "Сломанный петушок", img: snp(`nk_lp_${LP_C[c]}_x`), cat: "lp", max: 60, lp: true, lpc: c, bad: true, tag: "сломан" };
+}
+const LP_WHOLE = Object.keys(LP_C).map(c => "lp_" + c), LP_BAD = LP_WHOLE.map(c => c + "_x"), LP_ALL = ["lp_form", "lp_stick", ...LP_WHOLE, ...LP_BAD];
 const SN_ALL = ["nuts", "sn_crumb", "sn_dough", "snow", "snow_b"];
 ITEMS.cinnamon = { name: "Корица", img: "assets/sp_cinnamon.webp", shopImg: "assets/sp_jar_cinnamon.webp", cat: "spice", max: 12, price: 40, pack: 3 };
 ITEMS.spicemix = { name: "Бадьян и гвоздика", img: "assets/sp_bag_spice.webp", cat: "spicepack", max: 30, price: 45, pack: 1 };
@@ -2343,6 +2351,17 @@ function nkGl(pic, fl) {
 }
 function gsOn(k, id) { try { return S.skins[k] === id && (S.skinOwn.includes(k + ":" + id) || !!S.inf); } catch (e) { return false; } }
 const gsBoardTop = () => gsOn("board", "forest") ? snp("nk_gs_board_top") : "assets/board_top.webp";
+function lpOwned(c) { return !!(S && S.allOpen) || ((S && S.own) || []).includes("lolly:" + (c || "gold")); }
+function lpOn() { return false; }
+function lpDraw() { }
+function lpClear() { }
+function lpKnob() { }
+function lpDrop() { return false; }
+function lpFormDrop() { }
+function lpServe() { }
+function lpJudge() { return [0, null]; }
+function lpPick() { return null; }
+function lpPackHTML() { return ""; }
 function snOn() { return false; }
 function snHTML() { return ""; }
 function snDrop() { }
@@ -2476,19 +2495,20 @@ const DISH = {
   cocoa: { hot: [110, 0] },
   glint: { cherry: [260, 0] },
   panettone: { plain: [700, 0], lemon: [900, 0] },
-  snowball: { plain: [60, 0] }
+  snowball: { plain: [60, 0] },
+  lolly: { gold: [150, 0], red: [200, 0], orange: [200, 0] }
 };
 // from which fame and star a recipe can be had: [fame, star]
 const REC_AT = {
   juice: { apple: [0, 0], orange: [0, 1], banana: [0, 2], strawberry: [0, 2], cherry: [0, 2] },
   spritzer: { apple: [1, 0], orange: [1, 1], banana: [1, 1], strawberry: [1, 1], cherry: [1, 1] }
 };
-REC_AT.tea = { black: [0, 0], strong: [0, 0] }; REC_AT.cocoa = { hot: [0, 0] }; REC_AT.glint = { cherry: [0, 0] }; REC_AT.panettone = { plain: [0, 0], lemon: [0, 0] }; REC_AT.snowball = { plain: [0, 0] };
+REC_AT.tea = { black: [0, 0], strong: [0, 0] }; REC_AT.cocoa = { hot: [0, 0] }; REC_AT.glint = { cherry: [0, 0] }; REC_AT.panettone = { plain: [0, 0], lemon: [0, 0] }; REC_AT.snowball = { plain: [0, 0] }; REC_AT.lolly = { gold: [0, 0], red: [0, 0], orange: [0, 0] };
 ["varenye", "pie", "jam", "jampie", "jfpie", "donut", "gdonut"].forEach((ty, i) => { REC_AT[ty] = {}; Object.keys(DISH[ty]).forEach(f => REC_AT[ty][f] = [[2, 3, 4, 5, 6, 7, 8][i], 0]); });
 // winter: mandarin recipes are bought in the Рождественский магазин (for mittens); coins price = sells for, recipe 1 = marker (never bought with coins)
 const MAND_SELL = { juice: 90, spritzer: 140, varenye: 210, pie: 315, jam: 460, jampie: 690, jfpie: 980, gdonut: 400 };
 Object.keys(MAND_SELL).forEach(ty => { DISH[ty].mandarin = [MAND_SELL[ty], 1]; REC_AT[ty].mandarin = [0, 0]; });
-const dfruits = ty => Object.keys(DISH[ty]).filter(f => (f !== "mandarin" && ty !== "panettone" && ty !== "snowball") || owns(ty + ":" + f));
+const dfruits = ty => Object.keys(DISH[ty]).filter(f => (f !== "mandarin" && ty !== "panettone" && ty !== "snowball" && ty !== "lolly") || owns(ty + ":" + f));
 const REC_KEYS = Object.keys(DISH).flatMap(ty => Object.keys(DISH[ty]).map(f => ty + ":" + f));
 const ST_AT = { juice: 0, cut: 1, stove: 2, bake: 3, dough: 3, oven: 3, kazan: 7 };
 const CAT_AT = { recent: 0, fruit: 0, piece: 1, stove: 2, bake: 3, donut: 7 };
@@ -2503,7 +2523,7 @@ if (reached(3, 3)) S.feat.fest = true;
 const owns = k => !!S.allOpen || S.own.includes(k);
 const recAt = k => { const [ty, f] = k.split(":"); return REC_AT[ty][f]; };
 const recCost = k => { const [ty, f] = k.split(":"); return DISH[ty][f][1]; };
-const canBuy = k => !owns(k) && !/^(tea|cocoa|glint|panettone|snowball):/.test(k) && !k.endsWith(":mandarin") && gotGift(...recAt(k));
+const canBuy = k => !owns(k) && !/^(tea|cocoa|glint|panettone|snowball|lolly):/.test(k) && !k.endsWith(":mandarin") && gotGift(...recAt(k));
 // a red dot shows only for recipes the player has not looked at yet; closing the book clears it
 const isNewRec = k => canBuy(k) && !(S.recSeen || []).includes(k);
 function markRecSeen() { S.recSeen = REC_KEYS.filter(canBuy); save(); }
@@ -2512,17 +2532,20 @@ let upgSig = () => "";
 // a gift of a star is taken only after closing: during the open hours it waits (a new juice in the middle of the day breaks the orders)
 const giftWait = () => !!(S.day && S.day.phase === "day");
 const gotGift = (t, s) => reached(t, s) && !((S.fame && S.fame.claim) || []).some(c => c.t === t && c.s === s);
-function grantFree() { REC_KEYS.forEach(k => { if (!S.own.includes(k) && !/^(tea|cocoa|glint|panettone|snowball):/.test(k) && recCost(k) === 0 && gotGift(...recAt(k))) S.own.push(k); }); }
+function grantFree() { REC_KEYS.forEach(k => { if (!S.own.includes(k) && !/^(tea|cocoa|glint|panettone|snowball|lolly):/.test(k) && recCost(k) === 0 && gotGift(...recAt(k))) S.own.push(k); }); }
 grantFree();
 function orderPool() { const l = REC_KEYS.filter(owns); return l.length ? l : ["juice:apple"]; }
 // what a dish sells for now: the price list × «меню подороже»
-function payOf(o) { const p = payWhole(o); if (o.type === "snowball") return Math.round(p * ({ 3: 2.8, 6: 5.4 }[o.n] || 1)); if (o.type === "panettone") return o.piece ? Math.round(p * .32) : p; if (o.box) return Math.round(p * o.box * 1.1); return o.piece ? Math.max(1, Math.round(p / 6 * 1.2)) : p; }   // a piece of pie: a sixth of the pie and 20% more
+function payOf(o) { const p = payWhole(o); if (o.type === "lolly") return p * (o.n || 1); if (o.type === "snowball") return Math.round(p * ({ 3: 2.8, 6: 5.4 }[o.n] || 1)); if (o.type === "panettone") return o.piece ? Math.round(p * .32) : p; if (o.box) return Math.round(p * o.box * 1.1); return o.piece ? Math.max(1, Math.round(p / 6 * 1.2)) : p; }   // a piece of pie: a sixth of the pie and 20% more
 function payWhole(o) { const d = DISH[o.type]; if (!d) return 30; const p = (d[o.type === "donut" ? "plain" : o.fruit] || Object.values(d)[0])[0]; return Math.round(p * (1 + .1 * S.menu) * luckK() * (o.lemon ? 1.2 : 1) * (o.marsh ? 1 + .15 * o.marsh : 1)) + (o.type === "tea" && o.sugar ? 8 : 0) + (o.type === "tea" && o.jam ? 25 : 0); }
 // what a bought or given recipe opens by itself: st = pages, cat = tabs of the drawer, it = products
 const REC_NEEDS = {
   "glint:cherry": { st: ["cut", "stove"], cat: ["piece", "stove"], it: ["cherry", "orange", "sugar"] },
   "panettone:plain": { st: ["cut", "bake", "dough", "oven"], cat: ["piece", "bake"], it: ["orange", "flour", "egg", "sugar", "milk", "bpowder", "butter", "pan_form"] },
   "snowball:plain": { st: ["kazan", "bake", "dough", "oven"], cat: ["stove", "bake"], it: ["sugar", "psugar", "flour", "butter", "nuts"] },
+  "lolly:gold": { st: ["stove"], cat: ["stove"], it: ["sugar", "water", "lemon", "oil", "lp_stick", "lp_form"] },
+  "lolly:red": { st: ["stove"], cat: ["stove"], it: ["cherry"] },
+  "lolly:orange": { st: ["stove"], cat: ["stove"], it: ["orange"] },
   "panettone:lemon": { st: ["stove"], cat: ["stove"], it: ["lemon", "sugar", "egg", "butter", "jar"] } };
 const recNeeds = (k, id) => Object.keys(REC_NEEDS).some(q => (S.own || []).includes(q) && REC_NEEDS[q][k].includes(id));
 const stFame = st => !!S.allOpen || S.fame.t >= (ST_AT[st] || 0);      // open by the fame, so for every dish
@@ -2534,6 +2557,7 @@ function itemOpen(id) {
   const t = S.fame.t, it = ITEMS[id]; if (!it) return false;
   if (recNeeds("it", id)) return true;
   if (it.snow) return snowOwned();
+  if (it.lp) return lpOwned();
   if (id === "lemon") return creamOwned();
   if (id === "pan_form" || id === "butter" || (it.panet && !it.panet.bad)) return panOwned();
   if ((id === "milk" || id === "bpowder") && panOwned()) return true;
@@ -3135,6 +3159,7 @@ const boxHTML = (g, w, o = {}) => {
   return `<div class="dnBoxV" style="width:${w}px;height:${h}px"><img class="dbPic" src="assets/donut_box.webp" alt="Коробка">${dn}<img class="dbFront" src="assets/donut_box_front.webp" alt=""><b>${g.items.length}/${g.box}</b></div>`;
 };
 function dishMini(g) {
+  if (g.lolly) return lpPackHTML(g, 104);
   if (g.snow) return snPackHTML(g, 110);
   if (g.panet) return `<img src="${g.img}" alt="" style="width:${g.piece ? 66 : 92}px">`;
   if (g.tea || g.cocoa) return teaMugHTML(g, 76);
@@ -3455,7 +3480,7 @@ function admSet(d) {
   if (d.at) { let done = 0; try { done = +localStorage.getItem(restKey()) || 0; } catch (e) {} if (d.at <= done) return false; try { localStorage.setItem(restKey(), String(d.at)); } catch (e) {} }
       if (tut) tutEnd();
       setFame(Math.max(0, Math.min(FAME.length - 1, Math.round(+d.t || 0))), Math.max(0, Math.min(5, Math.round(+d.s || 0))));
-      if (d.all) REC_KEYS.forEach(k => { if (!S.own.includes(k) && !/^(tea|cocoa|glint|panettone|snowball):/.test(k) && reached(...recAt(k))) S.own.push(k); });
+      if (d.all) REC_KEYS.forEach(k => { if (!S.own.includes(k) && !/^(tea|cocoa|glint|panettone|snowball|lolly):/.test(k) && reached(...recAt(k))) S.own.push(k); });
       if (isFinite(+d.coins)) S.coins = Math.max(0, Math.round(+d.coins));
       if (S.feat.rep && isFinite(+d.rep)) S.rep = Math.max(0, Math.min(100, Math.round(+d.rep)));
       if (S.day && +d.day >= 1) S.day.n = Math.round(+d.day);
@@ -4120,7 +4145,7 @@ ORDER_LINES.gdonut = [
 THANKS.donut = ["Пышный! Спасибо.", "Ещё тёплый, спасибо!", "Спасибо большое!"];
 THANKS.gdonut = ["Глазурь блестит, спасибо!", "Какой красивый! Спасибо.", "Спасибо, очень вкусно!"];
 const PAY = { juice: 15, spritzer: 20, pie: 45, varenye: 30, jam: 35, jampie: 55, jfpie: 65, donut: 30, gdonut: 40 };
-const ORDER_TYPES = ["juice", "spritzer", "pie", "varenye", "jam", "jampie", "jfpie", "donut", "gdonut", "tea", "cocoa", "glint", "panettone", "snowball"];
+const ORDER_TYPES = ["juice", "spritzer", "pie", "varenye", "jam", "jampie", "jfpie", "donut", "gdonut", "tea", "cocoa", "glint", "panettone", "snowball", "lolly"];
 const DONUT_TYPES = ["donut", "gdonut"];
 const PIE_TYPES = ["pie", "jampie", "jfpie"];
 let order = null, waiting = false;
@@ -4211,7 +4236,7 @@ function orderLine(o) {
   return t;
 }
 function orderLine1(o) {
-  if (guest.old && oItems(o).length === 1 && !o.piece && o.type !== "snowball" && o.type !== "tea" && o.type !== "cocoa" && Math.random() < .15) { const ok = ORDER_LINES[o.type].filter(l => fitsGuest(l("apple"))); if (ok.length) return say(rnd(ok)(o.fruit)); }   // older guests now and then speak about the dish itself
+  if (guest.old && oItems(o).length === 1 && !o.piece && o.type !== "snowball" && o.type !== "lolly" && o.type !== "tea" && o.type !== "cocoa" && Math.random() < .15) { const ok = ORDER_LINES[o.type].filter(l => fitsGuest(l("apple"))); if (ok.length) return say(rnd(ok)(o.fruit)); }   // older guests now and then speak about the dish itself
   const name = orderName(o);
   if (guest.kid && Math.random() < .3) { const f = rnd(ASK_KID); return say(f(lc(name))); }
   const drink = oItems(o).every(x => x.type === "juice" || x.type === "spritzer");
@@ -4229,17 +4254,17 @@ const MASC = [["просила", "просил"], ["обещала", "обеща
 const say = t => guest.fem ? t : MASC.reduce((a, [f, m]) => a.split(f).join(m), t);
 const fitsGuest = t => (guest.old || !/Внук|молодости/.test(t)) && !(guest.kid && /Зима скоро|Гости вечером|Блинов напекла|Чай дома/.test(t));
 const pickLine = list => { const ok = list.filter(fitsGuest); return ok[Math.floor(Math.random() * ok.length)]; };
-const dishName = o => o.type === "snowball" ? { 1: "Снежок", 3: "3 снежка", 6: "6 снежков" }[o.n] || "Снежки" : o.type === "panettone" ? (o.piece ? "Кусочек панеттоне" : "Панеттоне") + (o.fruit === "lemon" ? " с лимонным кремом" : "") : o.type === "glint" ? (o.plain ? "Простой глинтвейн, без пряностей" : (o.no || o.noOr) ? "Глинтвейн без " + (o.no || ["o"]).map(k => ({ o: "апельсина", c: "корицы", a: "бадьяна", cl: "гвоздики" })[k]).join(" и ") : "Глинтвейн") : o.type === "cocoa" ? cocoaName(o) : o.type === "tea" ? teaName(o) : o.box && o.any ? `Коробку на ${o.box}, пончики любые` : o.box ? `${o.box} ${o.box === 8 ? "пончиков" : "пончика"} ${o.type === "donut" ? "без глазури" : `в ${GLZ_INS[o.fruit]} глазури`}, в коробке` : o.piece ? pieceName(o) : o.type === "donut" ? "Пончик без глазури" : o.type === "gdonut" ? `Пончик в ${GLZ_INS[o.fruit]} глазури` : o.type === "jampie" ? `Пирог с ${JAM_INS[o.fruit]} джемом` : o.type === "jfpie" ? `${cap(FRUITS[o.fruit].nom)} пирог с джемом` : o.type === "varenye" ? `${cap(NEU[o.fruit])} варенье` : o.type === "jam" ? `${cap(FRUITS[o.fruit].nom)} джем` : `${cap(FRUITS[o.fruit].nom)} ${{ juice: "сок", spritzer: "спритцер", pie: "пирог" }[o.type]}`;
+const dishName = o => o.type === "lolly" ? (o.n > 1 ? `${o.n} ${LP_CN[o.fruit][1]}` : LP_CN[o.fruit][0]) : o.type === "snowball" ? { 1: "Снежок", 3: "3 снежка", 6: "6 снежков" }[o.n] || "Снежки" : o.type === "panettone" ? (o.piece ? "Кусочек панеттоне" : "Панеттоне") + (o.fruit === "lemon" ? " с лимонным кремом" : "") : o.type === "glint" ? (o.plain ? "Простой глинтвейн, без пряностей" : (o.no || o.noOr) ? "Глинтвейн без " + (o.no || ["o"]).map(k => ({ o: "апельсина", c: "корицы", a: "бадьяна", cl: "гвоздики" })[k]).join(" и ") : "Глинтвейн") : o.type === "cocoa" ? cocoaName(o) : o.type === "tea" ? teaName(o) : o.box && o.any ? `Коробку на ${o.box}, пончики любые` : o.box ? `${o.box} ${o.box === 8 ? "пончиков" : "пончика"} ${o.type === "donut" ? "без глазури" : `в ${GLZ_INS[o.fruit]} глазури`}, в коробке` : o.piece ? pieceName(o) : o.type === "donut" ? "Пончик без глазури" : o.type === "gdonut" ? `Пончик в ${GLZ_INS[o.fruit]} глазури` : o.type === "jampie" ? `Пирог с ${JAM_INS[o.fruit]} джемом` : o.type === "jfpie" ? `${cap(FRUITS[o.fruit].nom)} пирог с джемом` : o.type === "varenye" ? `${cap(NEU[o.fruit])} варенье` : o.type === "jam" ? `${cap(FRUITS[o.fruit].nom)} джем` : `${cap(FRUITS[o.fruit].nom)} ${{ juice: "сок", spritzer: "спритцер", pie: "пирог" }[o.type]}`;
 
 const pieceName = (o, two) => o.type === "panettone" ? (two ? "2 кусочка панеттоне" : "Кусочек панеттоне") + (o.fruit === "lemon" ? " с лимонным кремом" : "") : (two ? "2 куска " : "Кусок ") + (o.type === "jampie" ? `пирога с ${JAM_INS[o.fruit]} джемом` : o.type === "jfpie" ? `${FRUITS[o.fruit].gen} пирога с джемом` : `${FRUITS[o.fruit].gen} пирога`);
 const oItems = o => o.items || [{ type: o.type, fruit: o.fruit, piece: o.piece, n: o.n }];
-const sameDish = (a, b) => a.type === b.type && (a.type !== "snowball" || a.n === b.n) && a.fruit === b.fruit && !!a.piece === !!b.piece && !!a.lemon === !!b.lemon && !!a.sugar === !!b.sugar && !!a.jam === !!b.jam && !!a.sweet === !!b.sweet && (a.marsh || 0) === (b.marsh || 0) && !!a.plain === !!b.plain && !!a.noOr === !!b.noOr && String(a.no || "") === String(b.no || "");
+const sameDish = (a, b) => a.type === b.type && ((a.type !== "snowball" && a.type !== "lolly") || (a.n || 1) === (b.n || 1)) && a.fruit === b.fruit && !!a.piece === !!b.piece && !!a.lemon === !!b.lemon && !!a.sugar === !!b.sugar && !!a.jam === !!b.jam && !!a.sweet === !!b.sweet && (a.marsh || 0) === (b.marsh || 0) && !!a.plain === !!b.plain && !!a.noOr === !!b.noOr && String(a.no || "") === String(b.no || "");
 const UNIT2 = { juice: "2 стакана", spritzer: "2 стакана", varenye: "2 банки", jam: "2 банки" };
 function orderName(o) {
   const it = oItems(o);
   if (it.length === 1) return dishName(it[0]);
   if (it.length === 3) return `${dishName(it[0])}, ${lc(dishName(it[1]))} и ${lc(dishName(it[2]))}`;
-  if (it[0].type === "snowball" && sameDish(it[0], it[1])) return `${dishName(it[0])} и ещё ${lc(dishName(it[1]))}`;
+  if ((it[0].type === "snowball" || it[0].type === "lolly") && sameDish(it[0], it[1])) return `${dishName(it[0])} и ещё ${lc(dishName(it[1]))}`;
   if (sameDish(it[0], it[1])) return it[0].piece ? pieceName(it[0], true) : `${dishName(it[0])}, ${UNIT2[it[0].type] || "2 штуки"}`;
   return `${dishName(it[0])} и ${lc(dishName(it[1]))}`;
 }
@@ -4284,7 +4309,7 @@ function newGuest() {
   setTimeout(drawBoxStack, 1500);
   guestFree = false;
   $("served").innerHTML = "";
-  const pool = orderPool(), k = (teaPick(pool) || cocoaPick(pool) || glPick(pool) || snowPick(pool) || panPick(pool) || mandPick(pool) || othPick(pool) || pool[Math.floor(Math.random() * pool.length)]).split(":");
+  const pool = orderPool(), k = (teaPick(pool) || cocoaPick(pool) || glPick(pool) || lpPick(pool) || snowPick(pool) || panPick(pool) || mandPick(pool) || othPick(pool) || pool[Math.floor(Math.random() * pool.length)]).split(":");
   order = { type: k[0], fruit: k[1] === "plain" ? FRUIT_IDS[Math.floor(Math.random() * (FRUIT_IDS.length - 1))] : k[1] };
   order.items = buildItems(order); order.piece = order.items[0].piece;
   waiting = false; ticket();
@@ -4459,7 +4484,7 @@ function drawPantry() {
   if (!catOpen(pantryCat)) pantryCat = "fruit";
   $("pantryTabs").innerHTML = CATS.filter(([id]) => catOpen(id)).map(([id, nm]) => `<button class="dtab${id === pantryCat ? " on" : ""}" data-c="${id}">${nm}</button>`).join("");
   $("pantryTabs").querySelectorAll(".dtab").forEach(b => b.onclick = e => { e.stopPropagation(); pantryCat = b.dataset.c; drawPantry(); });
-  const list = panOrder(pantryCat === "recent" ? S.recent : pantryCat === "fruit" ? (station === "juice" ? [...FRUIT_IDS, ...(creamOwned() ? ["lemon"] : []), "water"] : station === "cut" ? [...FRUIT_IDS, ...(glOwned() ? ["ginger"] : []), ...(panOwned() ? PAN_WHOLE.filter(id => S.stock[id] >= 1) : []), ...(creamOwned() ? ["lemon"] : [])] : [...FRUIT_IDS, ...(creamOwned() ? ["lemon"] : [])]) : pantryCat === "bake" ? ["water", "flour", "egg", "sugar", "dough", "rolled", "strips", ...(panOwned() ? PAN_ALL : []), ...(snowOwned() ? ["psugar", "butter", ...SN_ALL] : []), ...FRUIT_IDS.map(f => "jam_" + f), "milk", "bpowder", "ddough"] : pantryCat === "stove" ? ["water", ...(tab === "tea" && cocoaOwned() ? ["milk"] : []), "sugar", "jar", ...(snowOwned() ? ["nuts", "psugar", "sn_crumb"] : []), "one_cherry", ...MASH_IDS, ...VAR_IDS, ...JAM_IDS, ...(glOwned() ? ["cinnamon", "anise", "clove", "ginger", "ginger_q", "half_orange", "orange_q"] : [])] : pantryCat === "donut" ? ["oil", "sugar", "psugar", "dn_raw", "donut_plain", ...(snowOwned() ? ["nuts", "snow", "snow_b"] : []), ...DONUT_IDS.slice(1), ...MASH_IDS] : [...(glOwned() ? ["ginger_q"] : []), ...MASH_IDS, ...HALF_IDS, ...PIECE_IDS])
+  const list = panOrder(pantryCat === "recent" ? S.recent : pantryCat === "fruit" ? (station === "juice" ? [...FRUIT_IDS, ...(creamOwned() || lpOwned() ? ["lemon"] : []), "water"] : station === "cut" ? [...FRUIT_IDS, ...(glOwned() ? ["ginger"] : []), ...(panOwned() ? PAN_WHOLE.filter(id => S.stock[id] >= 1) : []), ...(creamOwned() || lpOwned() ? ["lemon"] : [])] : [...FRUIT_IDS, ...(creamOwned() || lpOwned() ? ["lemon"] : [])]) : pantryCat === "bake" ? ["water", "flour", "egg", "sugar", "dough", "rolled", "strips", ...(panOwned() ? PAN_ALL : []), ...(snowOwned() ? ["psugar", "butter", ...SN_ALL] : []), ...FRUIT_IDS.map(f => "jam_" + f), "milk", "bpowder", "ddough"] : pantryCat === "stove" ? ["water", ...(tab === "tea" && cocoaOwned() ? ["milk"] : []), "sugar", "jar", ...(lpOwned() ? ["lemon", "oil", ...LP_ALL] : []), ...(snowOwned() ? ["nuts", "psugar", "sn_crumb"] : []), "one_cherry", ...MASH_IDS, ...VAR_IDS, ...JAM_IDS, ...(glOwned() ? ["cinnamon", "anise", "clove", "ginger", "ginger_q", "half_orange", "orange_q"] : [])] : pantryCat === "donut" ? ["oil", "sugar", "psugar", "dn_raw", "donut_plain", ...(snowOwned() ? ["nuts", "snow", "snow_b"] : []), ...DONUT_IDS.slice(1), ...MASH_IDS] : [...(glOwned() ? ["ginger_q"] : []), ...MASH_IDS, ...HALF_IDS, ...PIECE_IDS])
     .filter((id, i, a) => a.indexOf(id) === i && itemOpen(id))
     .filter(id => ITEMS[id].price || S.stock[id] >= 1);   // v61: what you make yourself shows only while you have it; bought goods always show   // crooked slices and jars of варенье show up only when there are some
   const g = $("pantryGrid"); g.classList.toggle("tight", list.length > 8); g.classList.toggle("tighter", list.length > 10);
@@ -6342,7 +6367,7 @@ function trashDrop(d) {
 let binPick = new Set();
 function openBin() {
   binPick = new Set();
-  const ids = [...PIECE_IDS.filter(id => ITEMS[id].bad), ...FRUIT_IDS, ...PIECE_IDS.filter(id => !ITEMS[id].bad), "flour", "egg", "sugar", "dough", "rolled", "jar", "milk", "oil", "bpowder", "psugar", "ddough", "dn_raw", ...DONUT_IDS, ...PAN_GOODS, ...PAN_WHOLE, ...PAN_SLICE, "lemon", ...SN_ALL, ...MASH_IDS, ...VAR_IDS, ...JAM_IDS]
+  const ids = [...PIECE_IDS.filter(id => ITEMS[id].bad), ...FRUIT_IDS, ...PIECE_IDS.filter(id => !ITEMS[id].bad), "flour", "egg", "sugar", "dough", "rolled", "jar", "milk", "oil", "bpowder", "psugar", "ddough", "dn_raw", ...DONUT_IDS, ...PAN_GOODS, ...PAN_WHOLE, ...PAN_SLICE, "lemon", ...SN_ALL, "lp_stick", ...LP_WHOLE, ...LP_BAD, ...MASH_IDS, ...VAR_IDS, ...JAM_IDS]
     .filter(id => ITEMS[id] && S.stock[id] >= 1);
   $("bpGrid").innerHTML = ids.length ? ids.map(id => { const it = ITEMS[id];
     return `<div class="dcell${dimCls(it)}" data-f="${id}" title="${it.name}"><img src="${img(id)}" alt="${it.name}">${it.bad ? `<span class="badtag">${tagOf(it)}</span>` : ""}<span class="cnt">${Math.ceil(S.stock[id] - 0.001)}</span></div>`; }).join("")
@@ -6534,6 +6559,7 @@ function endDragCore() {
   if (d.kind === "frraw") { frRawDrop(d); return; }
   if (d.kind === "gtpour") { gtStopPour(); return; }
   if (d.kind === "gtwhisk") { gtWhiskUp(); return; }
+  if (d.kind === "lp") { lpFormDrop(d); return; }
   if (d.p && inRect(d.p, binRect()) && trashDrop(d)) return;
   if ((d.kind === "donut" || (d.kind === "jar" && ITEMS[d.id] && ITEMS[d.id].jam)) && d.p && inRect(d.p, PASS_ST)) { passServe(d); return; }
   if (d.kind === "piece" && glWedgeDrop(d, d.p ? toWorld(d.p) : { x: -1, y: -1 })) return;
@@ -6650,6 +6676,7 @@ function grabServed(e) {
 }
 // what the guest thinks of the glass or the pie (lines are written for the grandma; say() fits them to the guest)
 function judge(g, o) {
+  if (g.lolly || o.type === "lolly") return lpJudge(g, o);
   if (g.snow || o.type === "snowball") return snJudge(g, o);
   if (g.panet || o.type === "panettone") return panJudge(g, o);
   if (g.gl || o.type === "glint") return glJudge(g, o);
@@ -6735,14 +6762,14 @@ function give(g) {
   if (order && !order.served && isWrongDish(g, order)) { refuse(g); return; }
   giveAll([[g, order]]);
 }
-const servedHTML = g => g.snow ? `<div style="margin:${g.n === 6 ? "-96px" : "-56px"} 0 0 -28px">${snPackHTML(g, 132)}</div>` : g.panet ? `<img src="${g.img}" alt="" style="width:${g.piece ? 120 : 190}px;margin:${g.piece ? "-60px 0 0 -20px" : "-90px 0 0 -52px"}">` : g.tea || g.cocoa ? `<div style="margin:-30px 0 0 -20px">${teaMugHTML(g, 150)}</div>` : g.box ? `<div style="margin:-40px 0 0 -70px">${boxHTML(g, (BOX_W[g.box] || 170) * 1.35)}</div>` : g.donut ? `<img src="${g.img}" alt="" style="width:190px;margin:-30px 0 0 -50px">` : g.jar ? `<div class="jarg${g.bad ? (g.burnt ? " burnt" : " cloudy") : ""}" style="width:110px;margin:-40px 0 0 -10px"><img src="${g.img || `assets/var_jar_${g.fruit}.webp`}" alt="" style="width:110px"></div>` : g.pie ? `<div style="width:210px;margin:-10px 0 0 -72px">${pieSideHTML(g)}</div>` : glassHTML(g);
+const servedHTML = g => g.lolly ? `<div style="margin:-92px 0 0 -30px">${lpPackHTML(g, 150)}</div>` : g.snow ? `<div style="margin:${g.n === 6 ? "-96px" : "-56px"} 0 0 -28px">${snPackHTML(g, 132)}</div>` : g.panet ? `<img src="${g.img}" alt="" style="width:${g.piece ? 120 : 190}px;margin:${g.piece ? "-60px 0 0 -20px" : "-90px 0 0 -52px"}">` : g.tea || g.cocoa ? `<div style="margin:-30px 0 0 -20px">${teaMugHTML(g, 150)}</div>` : g.box ? `<div style="margin:-40px 0 0 -70px">${boxHTML(g, (BOX_W[g.box] || 170) * 1.35)}</div>` : g.donut ? `<img src="${g.img}" alt="" style="width:190px;margin:-30px 0 0 -50px">` : g.jar ? `<div class="jarg${g.bad ? (g.burnt ? " burnt" : " cloudy") : ""}" style="width:110px;margin:-40px 0 0 -10px"><img src="${g.img || `assets/var_jar_${g.fruit}.webp`}" alt="" style="width:110px"></div>` : g.pie ? `<div style="width:210px;margin:-10px 0 0 -72px">${pieSideHTML(g)}</div>` : glassHTML(g);
 // pairs: [dish, what the guest asked for]
 function giveAll(pairs) {
   beep([520, 780], .08, "triangle", .05);
   waiting = false; if (order) order.served = true; ticket(); saveWip();
   const el = $("served"); el.style.left = (664 - (pairs.length - 1) * 70) + "px"; el.style.top = SERVED_HOME.y + "px";
   // v60: the guest tastes: bites a pie or a donut, sips a drink; boxes and jars go home closed
-  const tk = g => g.box || g.jar ? "home" : g.donut || g.pie || g.panet || g.snow ? "eat" : "sip", srvT = g => `<div class="srvT ${tk(g)}">${servedHTML(g)}</div>`;
+  const tk = g => g.box || g.jar ? "home" : g.donut || g.pie || g.panet || g.snow || g.lolly ? "eat" : "sip", srvT = g => `<div class="srvT ${tk(g)}">${servedHTML(g)}</div>`;
   el.classList.remove("taste");
   el.innerHTML = pairs.length === 1 ? srvT(pairs[0][0]) : `<div class="srvRow">${pairs.map(([g]) => `<div class="srvOne">${srvT(g)}</div>`).join("")}</div>`;
   const tastes = pairs.some(([g]) => tk(g) !== "home");
@@ -6849,13 +6876,14 @@ function phoneView(v) {
     phoneHome(sc);
   } else if (v === "stock") {
     // v60: the store room by sections; goods you buy show even at 0 (red «Нет»), things you make show only when you have them
-    const has = id => (S.stock[id] || 0) >= 1, buy = id => STOCK_IDS.includes(id) || id === "pan_form" || id === "butter" || id === "lemon" || id === "nuts";
+    const has = id => (S.stock[id] || 0) >= 1, buy = id => STOCK_IDS.includes(id) || id === "pan_form" || id === "butter" || id === "lemon" || id === "nuts" || id === "lp_stick" || id === "lp_form";
     const SEC = [
       ["Фрукты и вода", [...FRUIT_IDS, "water"]],
       ["Для теста", ["flour", "egg", "sugar", "milk", "bpowder", "dough", "rolled", "strips"]],
       ["Плита и банки", ["jar", ...MASH_IDS, ...VAR_IDS, ...JAM_IDS]],
       ["Панеттоне", [...PAN_GOODS, "lemon", ...PAN_WHOLE, ...PAN_SLICE]],
       ["Снежки", SN_ALL],
+      ["Петушки", LP_ALL],
       ["Пончики", ["oil", "psugar", "ddough", "dn_raw", ...DONUT_IDS]],
       ["Дольки", [...PIECE_IDS, ...HALF_IDS]]
     ];
@@ -7124,7 +7152,7 @@ function dishImg(ty, f) {
   return { juice: `${fr}.webp`, spritzer: ["banana", "mandarin"].includes(fr) ? `${fr}.webp` : `${fr}_half.webp`, varenye: `var_jar_${fr}.webp`, pie: `pie_${fr}.webp`, jam: `jjar_${fr}.webp`,
     jampie: `jpie_${fr}.webp`, jfpie: `jpie_${fr}.webp`, donut: "donut_plain.webp", gdonut: `donut_${f}.webp`, tea: f === "strong" ? "tea_cup_strong.webp" : "tea_cup.webp", cocoa: "cocoa_mug.webp", glint: "gl_book.webp", panettone: `pan_${f === "lemon" ? f : "plain"}.webp` }[ty];
 }
-const dishSrc = (ty, f) => ty === "snowball" ? snp("sn_cup3") : "assets/" + dishImg(ty, f);
+const dishSrc = (ty, f) => ty === "lolly" ? snp("nk_lp_" + LP_C[f]) : ty === "snowball" ? snp("sn_cup3") : "assets/" + dishImg(ty, f);
 let bookTab = 0, bookSel = null;
 function tabOpen(g) { return BOOK_TABS[g].types.some(ty => dfruits(ty).some(f => reached(...REC_AT[ty][f]) || owns(ty + ":" + f))); }
 function openBook() { $("recBook").hidden = false; bookSel = null; drawBook(); beep([520, 660], .05, "triangle", .04); }
@@ -7195,6 +7223,8 @@ function syrupColor(k) { const a = rgb(FRUITS[pot.f || "apple"].color); return `
 
 function drawPot() {
   if (!(pot.kind === "gl" && pot.gl)) nkGl(null);
+  if (lpOn()) { crClear(); glClear(); lpDraw(); return; }
+  lpClear();
   if (pot.kind === "cr" && pot.cr) { crDraw(); return; }
   crClear();
   if (pot.kind === "gl" && pot.gl) { glDraw(); return; }
@@ -7252,7 +7282,8 @@ function flyIn(id) {
 // water from the jug: hold on the pot
 function startPotPour(e) {
   if (pot.stage !== "prep") return;
-  if (!stFame("stove")) { toast("Варить пока можно только то, на что есть рецепт"); setWater(false); return; }
+  if (pot.kind === "lp") { toast("Воды или сока уже хватит"); setWater(false); return; }
+  if (!stFame("stove") && !lpOwned()) { toast("Варить пока можно только то, на что есть рецепт"); setWater(false); return; }
   if (pot.kind === "jam") { toast("В джем воду не льют"); setWater(false); return; }
   if (pot.kind === "cr") { toast("В лимонный крем воду не льют"); setWater(false); return; }
   if (!pot.sugar) { toast("Сначала насыпь сахар"); return; }
@@ -7291,6 +7322,7 @@ function stopPotPour(msg) {
 // the knob: the player turns the stove on, it turns off by itself at the end
 function knobDown(e) {
   e.stopPropagation();
+  if (lpOn()) { lpKnob(); return; }
   if (pot.kind === "cr" && pot.cr) { crKnob(); return; }
   if (pot.kind === "gl" && pot.gl) { glKnob(); return; }
   const nm = pot.kind === "jam" ? "джем" : "варенье";
@@ -7505,6 +7537,7 @@ function stoveDrop(d) {
   d.w = toS(d.p);
   if (dnDrop(d, back, no)) return;
   if (d.kind === "donut") return back();
+  if (lpDrop(d, back, no)) return;
   if (crDrop(d, back, no)) return;
   if (glStoveDrop(d, back, no)) return;
   if (d.kind === "jar" && it.jam) {
@@ -7512,7 +7545,7 @@ function stoveDrop(d) {
     if (!(order && waiting)) return no(nobodyWaits());
     ghost.hidden = true; useItem(d.id); serveNow({ jar: true, kind: it.jam, fruit: it.fruit, bad: !!it.bad, burnt: !!it.burnt, img: it.img }); return;
   }
-  if (!stFame("stove") && inRect(d.w, POT_RECT)) return no("Варить пока можно только то, на что есть рецепт");
+  if (!stFame("stove") && !(lpOwned() && d.id === "sugar") && inRect(d.w, POT_RECT)) return no("Варить пока можно только то, на что есть рецепт");
   if (!inRect(d.w, POT_RECT)) return d.kind === "jar" && inRect(d.w, STRAY_RECT) ? no("Банка пустая. Сначала свари варенье") : back();
   if (d.kind === "jar") {
     if (pot.stage !== "done") return no(pot.stage === "cook" ? (pot.kind === "jam" ? "Джем ещё варится" : "Варенье ещё варится") : "В кастрюле ещё ничего не сварено");
@@ -7638,6 +7671,7 @@ function dipDrop(d, no) {
 }
 // a donut that was already dipped counts wherever it is let go; let go on «Выдача» it goes straight to the guest
 function passServe(d) {
+  if (ITEMS[d.id].lp) { lpServe(d); return; }
   if (ITEMS[d.id].snow) { snServe(d); return; }
   const it = ITEMS[d.id];
   if (!(order && waiting)) { toast(nobodyWaits()); beep([300, 220], .1); const r = d.cell && d.cell.isConnected ? rectOf(d.cell) : { x: 900, y: 650, w: 0, h: 0 }; flyBack(r.x + r.w / 2, r.y + r.h / 2); return; }
@@ -7660,7 +7694,7 @@ function finishDip(d) {
 function dnDrop(d, back, no) {
   const w = d.w, id = d.id, it = ITEMS[id];
   if (id === "nuts" && inRect(w, MILL_RECT)) return snMillDrop(no);
-  if (it.snow) { back(); return true; }
+  if (it.snow || it.lp) { back(); return true; }
   if (it.panet || id === "pan_form" || id === "pan_dough") { back(); return true; }
   if (inRect(w, KAZ_RECT) && (id === "oil" || id === "dn_raw" || d.kind === "donut")) {
     if (d.kind === "donut") { no("Этот пончик уже пожарен"); return true; }
@@ -8098,18 +8132,18 @@ const SHOP_ROWS = [
   { name: "Жидкое", y: 595, ids: ["water", "milk", "oil"] },
   { name: "Банки", y: 692, ids: ["jar", "tealeaf", "cocoapow"] },
   { name: "Специи", y: 395, st: 1, ids: ["cinnamon", "spicemix", "ginger"] },
-  { name: "Выпечка", y: 595, st: 1, ids: ["pan_form", "nuts", "butter", "lemon"] }
+  { name: "Выпечка", y: 595, st: 1, ids: ["pan_form", "nuts", "butter", "lemon", "lp_stick"] }
 ];
 // 22.12 (user): the lemon stands with the fruits; the berries get a shelf of their own, so the jars move to the second stand
 function shopRows() {
   if (!creamOwned() && !panOwned()) return SHOP_ROWS;
-  const dough = ["flour", "sugar", "butter", "egg", "bpowder"], form = { name: snowOwned() ? "Для выпечки" : "Формы", y: 595, st: 1, ids: ["pan_form", "nuts"] }, spice = SHOP_ROWS.find(r => r.name === "Специи");
+  const dough = ["flour", "sugar", "butter", "egg", "bpowder"], form = { name: snowOwned() || lpOwned() ? "Для сладостей" : "Формы", y: 595, st: 1, ids: ["pan_form", "nuts", "lp_stick"] }, spice = SHOP_ROWS.find(r => r.name === "Специи");
   if (!creamOwned()) return SHOP_ROWS.filter(r => r.name !== "Выпечка").map(r => r.name === "Для теста" ? { ...r, ids: dough } : r).concat(form);
   return [{ name: "Фрукты", y: 395, ids: ["apple", "orange", "banana", "mandarin", "lemon"] }, { name: "Ягоды", y: 499, ids: ["strawberry", "cherry"] }, { name: "Для теста", y: 595, ids: dough },
     { name: "Жидкое", y: 692, ids: ["water", "milk", "oil"] }, { name: "Банки", y: 395, st: 1, ids: ["jar", "tealeaf", "cocoapow"] }, { ...spice, y: 499 }, form];
 }
 const HEAP = { apple: [[3, 2], 58], orange: [[3, 2], 58], banana: [[3, 2], 52], strawberry: [[3, 2], 52], cherry: [[3, 2], 54], mandarin: [[3, 2], 54],
-  flour: [[3], 76], sugar: [[3], 72], egg: [[3, 2], 46], bpowder: [[3], 64], cup: [[3], 84], water: [[2], 78], milk: [[3], 80], oil: [[3], 80], jar: [[3, 2], 54], tealeaf: [[2], 64], cocoapow: [[2], 64], cinnamon: [[1], 120], spicemix: [[1], 110], ginger: [[1], 110], pan_form: [[2], 84], nuts: [[2], 84], butter: [[2, 1], 54], lemon: [[3, 2], 50] };
+  flour: [[3], 76], sugar: [[3], 72], egg: [[3, 2], 46], bpowder: [[3], 64], cup: [[3], 84], water: [[2], 78], milk: [[3], 80], oil: [[3], 80], jar: [[3, 2], 54], tealeaf: [[2], 64], cocoapow: [[2], 64], cinnamon: [[1], 120], spicemix: [[1], 110], ginger: [[1], 110], pan_form: [[2], 84], nuts: [[2], 84], lp_stick: [[2], 84], butter: [[2, 1], 54], lemon: [[3, 2], 50] };
 const SHOP_PIC = { water: "assets/jug.webp" };
 const shopPic = id => SHOP_PIC[id] || shopImg(id);
 const packOf = id => ITEMS[id].pack || 1;
@@ -8438,6 +8472,7 @@ function guestLeaves() {
 
 /* ----- the wrong dish: the guest says no and keeps waiting, the dish comes back ----- */
 function isWrongDish(g, o) {
+  if (g.lolly || o.type === "lolly") return !g.lolly || o.type !== "lolly" || g.c !== o.fruit || g.n !== (o.n || 1);
   if (g.snow || o.type === "snowball") return !g.snow || o.type !== "snowball" || g.n !== (o.n || 1);
   if (g.panet || o.type === "panettone") return !g.panet || o.type !== "panettone" || g.top !== (o.fruit === "lemon" ? "lemon" : "plain") || !!g.piece !== !!o.piece;
   if (g.gl || o.type === "glint") return !g.gl || o.type !== "glint";
@@ -8452,6 +8487,7 @@ function isWrongDish(g, o) {
   return o.type === "juice" ? g.w > 0 : g.w <= 0;
 }
 function returnDish(g) {
+  if (g.lolly) { S.stock["lp_" + g.c] += g.n; save(); drawPantry(); return; }
   if (g.snow) { S.stock.snow += g.n - g.bad; S.stock.snow_b += g.bad; save(); drawPantry(); return; }
   if (g.panet) { S.stock[g.id] = (S.stock[g.id] || 0) + 1; save(); drawPantry(); return; }
   if (g.tea || g.cocoa) { teaReturn(g); return; }
@@ -8545,7 +8581,7 @@ $("openBtn").onclick = () => {
 /* ----- special days: a list of dishes instead of guests (map: испытания и праздничные заказы) ----- */
 const FEST_WHY = ["У меня день рождения!", "У нас семейный праздник.", "Иду в гости и хочу всех угостить.", "Мы с друзьями устраиваем пикник.", "У нас на работе праздник."];
 function makeDayList(kind) {
-  const pool = orderPool().filter(k => !/^(panettone|snowball):/.test(k)).sort(() => Math.random() - .5), budget = DAY_LEN * (kind === "fest" ? .7 : .85);
+  const pool = orderPool().filter(k => !/^(panettone|snowball|lolly):/.test(k)).sort(() => Math.random() - .5), budget = DAY_LEN * (kind === "fest" ? .7 : .85);
   const kinds = pool.slice(0, Math.min(pool.length, kind === "fest" ? 3 : 4)), list = kinds.map(k => { const [type, fruit] = k.split(":"); return { type, fruit: fruit === "plain" ? "apple" : fruit, n: 0, done: 0 }; });
   let used = 0, i = 0;
   while (true) { const e = list[i % list.length], c = PATIENCE[e.type] * .5; if (used + c > budget && used > 0) break; e.n++; used += c; i++; if (i > 40) break; }
@@ -8641,7 +8677,7 @@ const ACH = [
   { id: "upg10", txt: "Улучши предметы 10 раз", goal: 10, val: () => Object.keys(UPG).reduce((a, k) => a + upLv(k) - 1, 0), fame: 1000 },
   { id: "fame100k", txt: "Набери 100 000 славы", goal: 100000, val: () => S.fameAll || 0, fame: 3000 }
 ];
-function countSold(type) { const c = PIE_TYPES.includes(type) ? "pie" : DONUT_TYPES.includes(type) ? "donut" : type === "panettone" || type === "snowball" ? "panet" : type === "jam" || type === "varenye" ? "jar" : (type === "tea" || type === "glint") ? "tea" : type === "cocoa" ? "cocoa" : "juice"; S.cnt[c] = (S.cnt[c] || 0) + 1; }
+function countSold(type) { const c = PIE_TYPES.includes(type) ? "pie" : DONUT_TYPES.includes(type) ? "donut" : type === "panettone" || type === "snowball" || type === "lolly" ? "panet" : type === "jam" || type === "varenye" ? "jar" : (type === "tea" || type === "glint") ? "tea" : type === "cocoa" ? "cocoa" : "juice"; S.cnt[c] = (S.cnt[c] || 0) + 1; }
 /* ----- quests by real time (map e508/e536). v60: 3 quests of the day (easy) and 3 of the week (long), a bonus for all three ----- */
 const QI = n => `<img src="assets/${n}" alt="">`;
 const QUESTS = {
@@ -8682,7 +8718,7 @@ const qpl = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h
 const qPer = (q, pairs, cap) => { q.per = q.per || {}; pairs.forEach(([k, m]) => { if (k) q.per[k] = (q.per[k] || 0) + m; });
   q.v = Object.values(q.per).sort((a, b) => b - a).slice(0, Math.round(q.n / cap)).reduce((a, x) => a + Math.min(cap, x), 0); };
 const qSeen = (q, keys) => { q.seen = q.seen || []; keys.forEach(x => { if (x && !q.seen.includes(x)) q.seen.push(x); }); q.v = q.seen.length; };
-const qKind = t => PIE_TYPES.includes(t) ? "pie" : DONUT_TYPES.includes(t) ? "donut" : t === "panettone" || t === "snowball" ? "panet" : t === "jam" || t === "varenye" ? "jar" : t === "spritzer" ? "spritzer" : (t === "tea" || t === "glint") ? "tea" : t === "cocoa" ? "cocoa" : "juice";
+const qKind = t => PIE_TYPES.includes(t) ? "pie" : DONUT_TYPES.includes(t) ? "donut" : t === "panettone" || t === "snowball" || t === "lolly" ? "panet" : t === "jam" || t === "varenye" ? "jar" : t === "spritzer" ? "spritzer" : (t === "tea" || t === "glint") ? "tea" : t === "cocoa" ? "cocoa" : "juice";
 // v62.1: rewards are small: a day quest = a tenth of a day plan, a week quest = a third
 const Q_REWARD = { get d() { return Math.max(20, Math.round(FAME[S.fame.t].plan * .1 / 10) * 10); }, get w() { return Math.max(120, Math.round(FAME[S.fame.t].plan * .6 / 10) * 10); } };
 const Q_N = 3, Q_NK = { d: 3, w: 5 }, Q_VER = 2;   // v96: 3 of the day, 5 of the week
@@ -9608,7 +9644,7 @@ if (COCOA_FREE) { if (!S.own.includes("cocoa:hot")) S.own.push("cocoa:hot"); }  
 /* ---------- orders ---------- */
 function cocoaName(o) { const m = o.marsh || 0; return (o.sweet ? "Сладкое какао" : "Какао") + (m === 1 ? " с зефиркой" : m === 2 ? " с двумя зефирками" : ""); }
 function mandPick(pool) { const m = pool.filter(k => k.endsWith(":mandarin")); return m.length && Math.random() < .2 ? m[Math.floor(Math.random() * m.length)] : null; }
-function othPick(pool) { const o = pool.filter(k => !/^(tea|cocoa|glint|panettone|snowball):/.test(k) && !k.endsWith(":mandarin")); return o.length ? o[Math.floor(Math.random() * o.length)] : null; }
+function othPick(pool) { const o = pool.filter(k => !/^(tea|cocoa|glint|panettone|snowball|lolly):/.test(k) && !k.endsWith(":mandarin")); return o.length ? o[Math.floor(Math.random() * o.length)] : null; }
 function cocoaPick(pool) { const c = pool.filter(k => k.startsWith("cocoa:")); return c.length && Math.random() < .15 ? c[0] : null; }
 function cocoaV(e) { if (e.type === "cocoa") { e.sweet = Math.random() < .35; e.marsh = marshOwned() ? Math.floor(Math.random() * 3) : 0; } return e; }
 { const v0 = teaV; teaV = e => { e = cocoaV(v0(e));
@@ -10079,8 +10115,8 @@ Object.keys(HINT_RULES).forEach(id => { const el = $(id); if (!el) return;
    is still new (the same rule as the labels: 5 dishes), never over a lesson, the phone, the shop or a day card. ----- */
 const MSAY_N = 10;   // 12.12 user: the mayor helps with every dish its first 10 times (the little labels stay shorter, 5)
 const MSAY_LEARN = { frHint: () => hintSold("donut") < MSAY_N, ptHint: () => hintSold("jar") < MSAY_N, jtHint: () => hintSold("jar") < MSAY_N, ovHint: () => hintSold("pie") < MSAY_N || !!((snCoach() || panCoach() || {}).t) };
-const MSAY_RULE = { cutHint: t => /^Нажми на тесто/.test(t) ? hintSold("pie") + hintSold("donut") : Math.floor((S.cuts || 0) / 3), bakeHint: t => bowl.sn || /масло/.test(t) ? (S.snN || 0) : hintSold("pie") + hintSold("donut"), tvHint: () => hintSold("pie"), stoveHint: () => hintSold("jar"), dnHint: () => S.mill.nut ? (S.snN || 0) : hintSold("donut"), pkHint: () => hintSold("donut"), gtHint: () => hintSold("donut") };
-const MSAY_WIN = [["pack", "pkHint", "win"], ["glzTop", "gtHint", "win"], ["fryTop", "frHint", "win"], ["jamTop", "jtHint", "low"], ["potTop", "ptHint", "low"], ["topv", "tvHint", "win"]];
+const MSAY_RULE = { cutHint: t => /^Нажми на тесто/.test(t) ? hintSold("pie") + hintSold("donut") : Math.floor((S.cuts || 0) / 3), bakeHint: t => bowl.sn || /масло/.test(t) ? (S.snN || 0) : hintSold("pie") + hintSold("donut"), tvHint: () => hintSold("pie"), lpGd: () => 0, lpHint: () => S.lpGd ? 0 : S.lpN || 0, stoveHint: () => lpOn() ? (S.lpGd ? 0 : S.lpN || 0) : hintSold("jar"), dnHint: () => S.mill.nut ? (S.snN || 0) : hintSold("donut"), pkHint: () => hintSold("donut"), gtHint: () => hintSold("donut") };
+const MSAY_WIN = [["lpv", "lpHint", "low"], ["pack", "pkHint", "win"], ["glzTop", "gtHint", "win"], ["fryTop", "frHint", "win"], ["jamTop", "jtHint", "low"], ["potTop", "ptHint", "low"], ["topv", "tvHint", "win"]];
 const MSAY_TAB = { cut: "cutHint", dough: "bakeHint", oven: "ovHint", stove: "stoveHint", kazan: "dnHint" };
 const MSAY_BLOCK = ["shade", "shop", "xmas", "advp", "receipt", "morning", "pauseShade", "binPanel", "mayor", "boot"];
 // the short station labels stay short; the mayor says the whole sentence
@@ -11023,6 +11059,69 @@ body.inCarol #hud { visibility: hidden; }
 .cgift .w .rn.sk { font-size: 24px; line-height: 1.1; padding-bottom: 18px; } .cgift .w img.g.sk { width: 96px; height: auto; margin-bottom: 18px; }
 /* 26.12 songs that are not in the book yet */
 .cbs.lock { opacity: .45; } .cbook h2 .cball + .cball { margin-left: 14px; } .cnew { font: 700 24px var(--g-font); margin: 2px 0 0; }
+/* ----- 26.12 wave 2: петушки на палочке ----- */
+.lpl { position: absolute; left: 0; bottom: 0; width: 300px; pointer-events: none; transition: opacity .5s linear; }
+.nkp .lpl { transform-origin: 49.9% 32.3%; transform: scale(.989, .964); }
+.lpl.boil { animation: lpBoil .5s ease-in-out infinite alternate; }
+@keyframes lpBoil { from { translate: 0 0; } to { translate: 0 -1.6px; } }
+#sworld.lpon #potDump { left: 500px; top: 252px; }
+#lpGl[hidden] { display: none; }
+#lpTab { position: absolute; inset: 0; cursor: pointer; touch-action: none; }
+#lpTab .lpp { position: absolute; inset: 0; perspective: 320px; perspective-origin: 50% -60%; }
+#lpTab canvas { position: absolute; left: 50%; margin-left: -57px; bottom: 9px; width: 114px; height: 54px; transform-origin: 50% 100%; transform: rotateX(24deg); filter: drop-shadow(0 4px 2px rgba(70, 35, 15, .4)); }
+#lpTab.done canvas { animation: lpDone 1.1s ease-in-out infinite alternate; }
+@keyframes lpDone { to { filter: drop-shadow(0 0 9px rgba(255, 196, 60, .95)); } }
+.gslot.hot { border-color: #fff; background: rgba(255, 224, 138, .5); }
+.lpbar { position: relative; display: block; height: 26px; border-radius: 13px; overflow: hidden; background: rgba(255, 255, 255, .94); border: 2px solid #5A3324; box-sizing: border-box; }
+.lpbar[hidden] { display: none; }
+.lpbar i { position: absolute; left: 0; top: 0; bottom: 0; background: #8CCBE8; transition: width .12s linear; }
+.lpbar b { position: absolute; inset: 0; display: grid; place-items: center; font: 700 15px var(--g-font); color: var(--g-ink); white-space: nowrap; }
+.lpbar.ok i, .lpc.ok .lpbar i { background: #9BD17B; }
+#lpTab .lpbar { position: absolute; left: 10px; right: 10px; top: 6px; height: 12px; z-index: 4; }
+#lpCool { left: 0; top: 0; pointer-events: none; z-index: 4; }
+.lpc { position: absolute; }
+.lpc u { position: absolute; inset: -6% -4%; border-radius: 50%; background: radial-gradient(ellipse at 50% 55%, rgba(255, 150, 40, .75), rgba(255, 110, 20, 0) 70%); mix-blend-mode: screen; animation: lpHot .8s ease-in-out infinite alternate; }
+@keyframes lpHot { from { scale: .95; } to { scale: 1.06; } }
+.lpc .lpbar { position: absolute; left: 14px; right: 14px; top: -42px; }
+.lpcnt { position: absolute; left: 50%; top: -38px; transform: translateX(-50%); padding: 4px 12px; border-radius: 14px; background: rgba(255, 255, 255, .95); border: 1px solid var(--g-edge); font: 700 17px var(--g-font); color: var(--g-ink); white-space: nowrap; }
+.lpcnt.no { background: #FFE3DC; color: #A32A18; }
+#mSay .msB { display: flex; gap: 8px; flex: none; }
+#mSay .msB button { pointer-events: auto; border: 0; border-radius: 999px; min-height: 44px; padding: 8px 16px; background: #2B2420; color: #fff; font: 700 16px var(--g-font); }
+#mSay #msEnd { background: #F3E9DC; color: #2B2420; padding: 8px 15px; } #mSay #msEnd[hidden] { display: none; }
+#helpPick { max-height: 520px; overflow-y: auto; touch-action: pan-y; } #helpPick b { font: 700 17px var(--g-font); padding: 2px 6px; }
+#lpGl { position: absolute; left: 552px; top: 362px; width: 96px; z-index: 5; cursor: pointer; text-align: center; }
+#lpGl img { width: 78px; display: block; margin: 0 auto; pointer-events: none; }
+#lpGl b { display: block; font: 700 19px var(--g-font); color: var(--g-ink); background: rgba(255, 255, 255, .92); border: 1px solid var(--g-edge); border-radius: 12px; padding: 2px 0 3px; margin: 0 -10px 6px; }
+#lpGl .n { position: absolute; left: 92px; bottom: 34px; display: flex; flex-direction: column; gap: 7px; }
+#lpGl .n i { width: 12px; height: 12px; border-radius: 50%; background: #E9A02C; border: 2px solid #5A3324; }
+#lpGl .n i.off { background: rgba(255, 255, 255, .7); }
+#lpGl.off { cursor: default; } #lpGl.off b { opacity: .45; }
+.lpspoon { position: absolute; height: 212px; width: auto; margin: -200px 0 0 -26px; z-index: 7; pointer-events: none; transition: left .34s ease-in-out, top .34s ease-in-out, rotate .25s, opacity .3s; transform-origin: 50% 94%; }
+.lpdrip { position: absolute; width: 11px; height: 15px; border-radius: 50% 50% 50% 50% / 65% 65% 38% 38%; border: 1.5px solid rgba(90, 51, 36, .55); box-sizing: border-box; pointer-events: none; z-index: 6; transform: translate(-50%, 0); }
+.lplem { position: absolute; width: 92px; left: 104px; top: -96px; z-index: 6; pointer-events: none; transition: rotate .3s, opacity .3s, top .3s; }
+.lplem.sq { animation: lpSq .26s ease-in-out 3 alternate; }
+@keyframes lpSq { to { transform: scale(.84, 1.08); } }
+#lpv { position: absolute; inset: 0 0 172px 0; background: rgba(40, 25, 18, .82); z-index: 35; touch-action: none; }
+#lpv[hidden] { display: none; }
+#lpv > * { position: absolute; }
+#lpv img { max-width: none; -webkit-user-drag: none; user-select: none; }
+#lpHint { display: none !important; }
+#lpX { right: 26px; top: 20px; width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--g-edge); background: rgba(255, 255, 255, .9); color: var(--g-ink); font: 600 24px var(--g-font); z-index: 9; }
+#lpCv { touch-action: none; }
+.lptool { cursor: grab; touch-action: none; z-index: 5; filter: drop-shadow(4px 9px 5px rgba(20, 10, 5, .4)); }
+.lptool.glide { transition: left .28s ease-in-out, top .28s ease-in-out; }
+.lptool > img { display: block; width: 100%; pointer-events: none; }
+.lptool .lpl { position: absolute; left: 0; bottom: 0; width: 100%; transition: none; }
+#lpFlow { width: 15px; border-radius: 8px; z-index: 4; pointer-events: none; transform: translateX(-50%); border: 1.5px solid rgba(90, 51, 36, .4); box-sizing: border-box; }
+#lpFlow[hidden] { display: none; }
+.lpspl { width: 9px; height: 9px; border-radius: 50%; pointer-events: none; z-index: 4; }
+.lpfly { z-index: 7; pointer-events: none; transform-origin: 40% 100%; filter: drop-shadow(5px 10px 6px rgba(20, 10, 5, .4)); }
+.lpwisp { width: 70px; height: 90px; margin: -80px 0 0 -35px; border-radius: 50%; background: radial-gradient(ellipse at 50% 60%, rgba(255, 255, 255, .42), rgba(255, 255, 255, 0) 68%); filter: blur(3px); pointer-events: none; z-index: 3; animation: panW 2s ease-in-out forwards; }
+#lpTab .lpwisp { position: absolute; width: 34px; height: 46px; margin: -34px 0 0 -17px; }
+.lppk { position: relative; }
+.lppk img { position: absolute; bottom: 0; transform-origin: 40.5% 100%; max-width: none; }
+.lphop { position: absolute; z-index: 60; pointer-events: none; }
+#tutRing.lpr { box-shadow: 0 0 0 3px rgba(255, 196, 60, .9), 0 0 18px 6px rgba(255, 196, 60, .75) !important; animation: none; }
 </style>
 <script>
 /* ======================= piece 4а of the winter (11–12.12): mittens, the Рождественский магазин =======================
@@ -11153,7 +11252,7 @@ function xmPriceHTML(it) {
 function xmCardHTML(it) {
   const cnt = it.multi ? `<small class="xmCnt">У тебя ${S.hut[it.multi]} из ${it.total}</small>` : "";
   return `<button class="xmCard${xmHave(it) ? " have" : ""}${!xmHave(it) && xmLock(it) ? " lock" : ""}" data-x="${it.id}">
-    <span class="pic"><img src="${it.up || it.nk ? snp(it.img) : `assets/${it.imgf ? it.imgf() : it.img}.webp`}" alt=""></span><b>${it.name}</b>${cnt}${xmPriceHTML(it)}</button>`;
+    <span class="pic"><img src="${it.up || it.nk || it.lp ? snp(it.img) : `assets/${it.imgf ? it.imgf() : it.img}.webp`}" alt=""></span><b>${it.name}</b>${cnt}${xmPriceHTML(it)}</button>`;
 }
 function drawXmas() {
   const sl = $("xmStrip"), x = sl.scrollLeft;
@@ -11175,7 +11274,7 @@ function xmBigShow(id) {
   const cnt = it.multi ? `<p class="xmCnt">У тебя ${S.hut[it.multi]} из ${it.total}. Сегодня можно купить ещё ${Math.max(0, XM_DAY_MAX - xmLim()[it.multi])}.</p>` : "";
   const btn = it.info ? "" : have ? `<span class="xmBuy have">✓ Есть</span>` : lock ? `<span class="xmBuy lock">${lock}</span>`
     : `<button class="xmBuy" id="xmBuyB">${S.inf ? "Взять" : `Купить за ${it.price.toLocaleString("ru-RU")} ${MIT_IMG}`}</button>`;
-  $("xmBC").innerHTML = `<div class="bpic"><img src="${it.up || it.nk ? snp(it.img) : `assets/${it.imgf ? it.imgf() : it.img}.webp`}" alt=""></div>
+  $("xmBC").innerHTML = `<div class="bpic"><img src="${it.up || it.nk || it.lp ? snp(it.img) : `assets/${it.imgf ? it.imgf() : it.img}.webp`}" alt=""></div>
     <div class="btx"><h2>${it.name}</h2><p>${it.desc}</p>${cnt}<p class="xmNo" id="xmNo"></p>${btn}</div>
     <button class="xmX" id="xmX" aria-label="Закрыть">✕</button>`;
   $("xmBig").hidden = false; $("xmBig").dataset.x = id;
@@ -13850,7 +13949,7 @@ function glSugarPour() {
   requestAnimationFrame(() => requestAnimationFrame(() => at(SURF.x - 140, Y - 190)));
   later(470, () => at(SURF.x - 150, Y - 112));                                // down into the pot, below the rim
   later(900, () => { sc.style.transform = "rotate(-38deg)"; });
-  later(1150, () => { glPuffs(5); beep([260, 200], .15, "triangle", .02); if (glOn() || crOn()) { pot.sugar = true; savePot(); drawPot(); } });
+  later(1150, () => { glPuffs(5); beep([260, 200], .15, "triangle", .02); if (glOn() || crOn() || lpOn()) { pot.sugar = true; savePot(); drawPot(); } });
   later(1500, () => { sc.style.transform = ""; sc.src = "assets/scoop.webp"; at(SURF.x - 140, Y - 230); });   // empty now
   later(1850, () => { sc.style.opacity = "0"; });
   later(2250, () => { sc.remove(); glBusy = false; });
@@ -14220,7 +14319,7 @@ const GL_SPOTS = ["g0", "g1", "g2"];
     const c = document.createElement("div"); c.className = "slot gslot"; c.id = id; c.style.left = (684 + i * 116) + "px";
     $("stoveSt").querySelector("#sworld").appendChild(c); SPOTS.push(id); places[id] = null;
   });
-  const show = () => GL_SPOTS.forEach(id => { $(id).hidden = !glOwned(); });
+  const show = () => GL_SPOTS.forEach(id => { $(id).hidden = !(glOwned() || lpOwned()); });
   const pr = placeRect; placeRect = p => p[0] !== "g" ? pr(p) : station === "stove" && !$(p).hidden ? rectOf($(p)) : NOWHERE;
   const pf = passFree; passFree = q => (q && GL_SPOTS.find(p => !places[p] && inRect(toWorld(q), placeRect(p)))) || pf(q);
   const dr = drawPlace; drawPlace = p => { dr(p); if (p[0] === "g") { S.gsp = GL_SPOTS.map(k => places[k]); save(); } };
@@ -16022,7 +16121,7 @@ function nkGive() {
   if (!S.own.includes("glint:cherry")) S.own.push("glint:cherry");
   save(); applySkins(); applyLocks(); drawPantry(); drawTea();
   { const bt = BOOK_TABS.find(b => b.types.includes("tea")); if (bt && !bt.types.includes("glint")) bt.types.push("glint"); }
-  GL_SPOTS.forEach(id => { $(id).hidden = !glOwned(); });
+  GL_SPOTS.forEach(id => { $(id).hidden = !(glOwned() || lpOwned()); });
   [...Object.values(GL_P).map(n => `assets/${n}.webp`), ...Object.values(GL_IMG), ...Object.values(GL_IN), "assets/mg_front.png", "assets/sp_ladle_juice.webp"].forEach(u => { new Image().src = u; });
 }
 XM_GROUPS.unshift(["nk", "Большое предложение"]); XM_GROUPS.push(["code", ""]);
@@ -16192,5 +16291,519 @@ if (PAN_QUEST) {
   $("admGs1").onclick = () => { GS_DROP.forEach(gsGive); drawAdmin(); };
   $("admGs0").onclick = () => { GS_DROP.forEach(d => { S.skinOwn = S.skinOwn.filter(x => x !== d[0]); S.skins[d[0].split(":")[0]] = "plain"; }); save(); applySkins(); drawAdmin(); };
 }; }
+
+const LOL_FREE = false;           // «Тест»: the three recipes given at once (the publish step sets true)
+/* ----- 26.12 wave 2: ПЕТУШКИ НА ПАЛОЧКЕ (user 26.12 00:01, 00:11: design accepted) -----
+   the pot on «Плита»: sugar → water (or a glass of cherry / orange juice) → a squeeze of lemon → fire, no stirring; clear → amber → black.
+   A glass of cold water «Проверить» stands beside the pot only while the caramel cooks: 2 tries for one caramel.
+   The form for 4 roosters comes with the recipe, lies in the stock for ever; on the table a tap opens it from above:
+   oil with the brush → lead the tilted pot over the roosters → sticks → it cools (steam) → pull by the stick.
+   pot.kind "lp", pot.lp { c, le, ph: prep | cook | off | burnt, k: 1 = ready, v: speed, t: tries used, w: what lies in the glass, q: how much is left (roosters) }
+   S.lp { on, r: [4 × { c, a: 0 | 1 | bits, k, o, s, t }] }: colour, poured, how cooked, oiled, stick, cooled ----- */
+const LP_COOK = 17, LP_BURN = 1.5, LP_Q = 5.2, LP_FLOW = .72, LP_COOL = 12, LP_TRIES = 2;      // seconds to ready, when it burns, roosters in a pot, roosters a second, seconds to cool
+const LP_COL = { gold: ["#E9A02C", "#8E4F10"], red: ["#D8262F", "#7C0F16"], orange: ["#F07A1A", "#9C4206"] };
+const LP_OILN = .25;
+for (const id of LP_ALL) if (!(S.stock[id] >= 0)) S.stock[id] = 0;
+if (LOL_FREE) ["gold", "red", "orange"].forEach(c => { if (!S.own.includes("lolly:" + c)) S.own.push("lolly:" + c); });
+const lpR0 = () => ({ c: null, a: 0, k: 0, o: 0, s: 0, t: 0 });
+S.lp = Object.assign({ r: [] }, S.lp || {}); S.lp.r.forEach((r, i) => { if (r.a === "-") S.lp.r[i] = lpR0(); }); while (S.lp.r.length < 4) S.lp.r.push(lpR0());
+const lpSpot = () => GL_SPOTS.find(p => places[p] && places[p].item === "lp_form");      // the square where the form stands
+const lpPut = p => { p = p || GL_SPOTS.find(q => !places[q]); if (!p || lpSpot()) return false; places[p] = { item: "lp_form" }; drawPlace(p); return true; };
+const lpTake = () => { const p = lpSpot(); if (p) { places[p] = null; drawPlace(p); } };
+const lpKeep = () => { if (lpOwned()) S.stock.lp_form = 1; };      // the form can never be lost
+lpKeep();
+lpOn = () => !!(pot.kind === "lp" && pot.lp);
+const lpHints = () => (S.lpN || 0) < 10, lpCl = v => Math.max(0, Math.min(1, v)), lpSs = (a, b, v) => { const t = lpCl((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+const lpHas = r => r.a !== 0;
+let lpBusy = false, lpSaveT = 0, lpT = performance.now(), lpV = null;
+
+/* ---------- 1. the pot ---------- */
+const lpStart = (c, le) => { pot.kind = "lp"; pot.lp = { c, le, ph: "prep", k: 0, v: .8 + Math.random() * .45, t: 0, w: null, q: LP_Q }; };
+// a full glass of juice instead of water (sugar first, so that it is not taken for the glintwein)
+{ const g0 = crGlass; crGlass = function (d) {
+  if (station !== "stove" || !d.p || !d.g || !inRect(toS(d.p), POT_RECT)) return g0(d);
+  const free = !pot.kind && !pot.n && pot.stage === "prep" && !(pot.water > 0 && !pot.sugar && !S.lpGd);
+  const mine = lpOn() || (lpOwned() && free && (pot.sugar || (S.lpGd && d.g.f !== "lemon" && !(d.g.f === "cherry" && glOwned() && S.lpGd !== "red")) || (d.g.f === "orange" && lpOwned("orange")) || (d.g.f === "cherry" && lpOwned("red") && !glOwned()))); if (!mine) return g0(d);
+  const back = m => { if (m) { toast(m); beep([300, 220], .1); } const r = d.from === "tray" ? trayRect : placeRect(d.from); flyBack(r.x + r.w / 2, r.y + 60, () => { places[d.from] = d.g; drawPlace(d.from); }); return true; };
+  if (lpBusy || glBusy) return back();
+  if (lpOn()) return back("Воды или сока уже хватит");
+  if (pot.water > 0) return back("В кастрюле уже вода");
+  const c = d.g.f === "cherry" ? "red" : d.g.f === "orange" ? "orange" : null;
+  if (!c) return back("Карамель варят на воде, вишнёвом или апельсиновом соке");
+  if (!lpOwned(c)) return back(`Для этого нужен рецепт «${LP_CN[c][0]}»`);
+  if ((d.g.w || 0) > .05) return back("Нужен чистый сок, без воды");
+  if (d.g.j < .7) return back("В стакане мало сока. Нужен полный стакан");
+  ghost.hidden = true; lpBusy = true;
+  const w = document.createElement("div"); w.className = "glglass"; w.innerHTML = glassHTML(d.g); $("potBox").appendChild(w); beep([300, 360], .05, "sine", .04);
+  requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add("away")));
+  setTimeout(() => { lpStart(c, 0); savePot(); drawPot(); }, 250);
+  setTimeout(() => { w.remove(); lpBusy = false; drawPot(); drawPantry(); }, 650);
+  return true;
+}; }
+lpDrop = function (d, back, no) {
+  const w = d.w || toS(d.p);
+  if ((d.id === "oil" || d.id === "lp_stick") && lpSpot() && inRect(toWorld(d.p), placeRect(lpSpot()))) { back(); lpOpen(); return true; }
+  if (!inRect(w, POT_RECT)) return false;
+  if (!lpOn()) {
+    // one glass of cherry juice may be the start of a glintwein; sugar or lemon on it = red caramel
+    if (glOn() && pot.gl.ph === "prep" && pot.gl.j === 1 && !pot.gl.seq.length && !glBusy && lpOwned("red") && (d.id === "lemon" || d.id === "sugar")) { pot = emptyPot(); lpStart("red", 0); drawPot(); return lpDrop(d, back, no); }
+    if (d.id !== "lemon" || !lpOwned() || pot.kind || pot.n || pot.stage !== "prep" || (!pot.sugar && !(pot.water > 0))) return false;
+    if (pot.water < 1) { no(pot.water > 0 ? "Долей воды до конца" : "Сначала налей воды или сока"); return true; }
+    ghost.hidden = true; useItem("lemon"); lpStart("gold", 0); lpLemon(); return true;
+  }
+  const L = pot.lp; if (lpBusy || glBusy) { back(); return true; }
+  if (L.ph === "burnt") { no("Карамель сгорела. Вылей кастрюлю"); return true; }
+  if (d.id === "sugar" && L.ph === "prep" && !pot.sugar) { ghost.hidden = true; useItem("sugar"); glSugarPour(); return true; }
+  if (d.id === "sugar") { no("Сахара уже хватит"); return true; }
+  if (d.id === "lemon" && L.ph === "prep" && !L.le) { ghost.hidden = true; useItem("lemon"); lpLemon(); return true; }
+  no(d.id === "lemon" ? "Лимона уже хватит" : d.kind === "jar" ? "Карамель льют в форму, а не в банку" : `${ITEMS[d.id] ? ITEMS[d.id].name : "Это"}: в карамель не кладут`); return true;
+};
+// a few drops of lemon: the caramel stays clear and does not turn back into sugar
+function lpLemon() {
+  lpBusy = true; const e = document.createElement("img"); e.className = "lplem"; e.src = "assets/lemon.webp"; e.alt = ""; $("potBox").appendChild(e);
+  requestAnimationFrame(() => requestAnimationFrame(() => { e.style.rotate = "-28deg"; e.style.top = "-78px"; }));
+  later(320, () => e.classList.add("sq"));
+  for (let i = 0; i < 4; i++) later(420 + i * 190, () => { lpDrip($("potClip"), 138 + (i % 2) * 14, 404, 518, "#FFE36B"); beep([620 - i * 40], .04, "sine", .04); });
+  later(1250, () => { e.style.opacity = "0"; e.style.top = "-110px"; });
+  later(1550, () => { e.remove(); lpBusy = false; if (lpOn()) { pot.lp.le = 1; savePot(); } drawPot(); drawPantry(); });
+}
+function lpDrip(box, x, y0, y1, col, done) {
+  const e = document.createElement("i"); e.className = "lpdrip"; e.style.left = x + "px"; e.style.top = y0 + "px"; e.style.background = col; box.appendChild(e);
+  e.animate([{ top: y0 + "px" }, { top: y1 + "px" }], { duration: 260, easing: "ease-in", fill: "forwards" }).onfinish = () => { e.remove(); done && done(); };
+}
+lpKnob = function () {
+  const L = pot.lp; if (lpBusy || glBusy) return;
+  if (L.ph === "burnt") { toast("Карамель сгорела. Вылей кастрюлю"); return; }
+  if (L.ph === "prep" && !pot.sugar) { toast("Сначала насыпь сахар"); beep([300, 220], .1); return; }
+  if (L.ph === "prep" && !L.le) { toast("Сначала капни лимонного сока"); beep([300, 220], .1); return; }
+  if (L.ph === "cook") { L.ph = "off"; pot.on = false; beep([240, 180], .12, "square", .03); }
+  else { if (L.q < LP_Q) { toast("Карамель уже разливают"); return; } L.ph = "cook"; pot.on = true; beep([180, 240], .12, "square", .03); }
+  savePot(); drawPot();
+};
+// the layers over the empty pot, taken from her pictures: the part inside the pot only
+lpDraw = function () {
+  const L = pot.lp, c = LP_C[L.c], u = nkPot("assets/pot.webp"), pi = $("potImg"), box = $("potBox"), fire = L.ph === "cook", water = L.c === "gold" && L.ph === "prep";
+  const base = water && pot.sugar ? nkPot("assets/pot_sugar.webp") : u; if (pi.getAttribute("src") !== base) pi.src = base;
+  pi.classList.remove("burnti"); $("potWaterImg").hidden = !water; $("potWaterImg").style.opacity = 1; $("potTintImg").hidden = true;
+  const col = L.c === "gold" ? lpSs(.3, 1, L.k) : 1, dark = lpSs(1.18, LP_BURN, L.k);
+  const want = L.ph === "burnt" ? { x: 1 } : water ? {} : fire ? { ...(L.c === "gold" && L.ph !== "prep" ? { 0: 1 } : { [c]: 1 }), [c + "b"]: col, ...(dark ? { x: dark } : {}) } : { ...(L.c === "gold" && col < 1 ? { 0: 1 } : {}), [c]: col, ...(dark ? { x: dark } : {}) };
+  box.classList.toggle("nkp", nkOn("pot") && !!NK_C);
+  box.querySelectorAll(".lpl").forEach(e => { if (!(e.dataset.l in want)) e.remove(); });
+  let prev = pi; for (const l in want) { let e = box.querySelector(`.lpl[data-l="${l}"]`); if (!e) { e = document.createElement("img"); e.className = "lpl"; e.dataset.l = l; e.src = snp("nk_lp_pot_" + l); e.alt = ""; e.style.opacity = 0; prev.after(e); void e.offsetWidth; } e.style.opacity = want[l].toFixed(3); e.classList.toggle("boil", fire); prev = e; }
+  $("potDump").hidden = lpBusy; $("sworld").classList.add("lpon");
+  $("knob").style.transform = `rotate(${pot.on ? 100 : 0}deg)`; $("burnerHot").classList.toggle("on", !!pot.on);
+  const sh = $("stoveHint"), t = lpSay().t;
+  sh.hidden = !t || !(lpHints() || S.lpGd); if (sh.textContent !== t) sh.textContent = t; lpGlass(); lpTable();
+};
+lpClear = function () { $("potBox").querySelectorAll(".lpl").forEach(e => e.remove()); $("potBox").classList.remove("nkp"); $("sworld").classList.remove("lpon"); lpGlass(); };
+
+/* ---------- 2. the glass of cold water ---------- */
+{ const e = document.createElement("div"); e.id = "lpGl"; e.hidden = true; $("sworld").appendChild(e); e.addEventListener("pointerdown", v => { v.preventDefault(); v.stopPropagation(); lpTry(); }); }
+let lpGlSig = "";
+function lpGlass() {
+  const e = $("lpGl"), L = lpOn() && pot.lp; e.hidden = !L || !(L.ph === "cook" || (L.t && L.ph !== "burnt") || L.w === "x"); if (e.hidden) { lpGlSig = ""; return; }
+  const off = L.t >= LP_TRIES || L.ph !== "cook", sig = [L.c, L.w, L.t, off].join(); if (sig === lpGlSig) return; lpGlSig = sig;
+  e.classList.toggle("off", off); e.innerHTML = `<b>Проверить</b><img src="${snp("nk_lp_w" + (L.w === "x" ? "_x" : L.w ? "_" + LP_C[L.c] + (L.w === "ok" ? 1 : 0) : ""))}" alt="Стакан холодной воды"><span class="n">${Array.from({ length: LP_TRIES }, (_, i) => `<i class="${i < LP_TRIES - L.t ? "" : "off"}"></i>`).join("")}</span>`;
+}
+function lpTry() {
+  const L = lpOn() && pot.lp; if (!L || L.ph !== "cook" || L.t >= LP_TRIES || lpBusy) return;
+  lpBusy = true; L.t++; L.w = null; savePot(); lpGlass(); $("potDump").hidden = true;
+  const s = document.createElement("img"), W = $("sworld"), at = (x, y, r) => { s.style.left = x + "px"; s.style.top = y + "px"; s.style.rotate = r + "deg"; }; s.className = "lpspoon"; s.src = "assets/spoon.webp"; s.alt = ""; at(590, 505, 60); W.appendChild(s); $("spoon").style.visibility = "hidden";
+  requestAnimationFrame(() => requestAnimationFrame(() => at(330, 292, 14)));
+  const col = () => L.k > 1.3 ? "#2A140B" : L.c === "gold" && L.k < .6 ? "#F6E3B4" : LP_COL[L.c][0];
+  let k = L.k;
+  later(420, () => { k = L.k; beep([260], .05, "sine", .05); }); later(560, () => at(600, 352, 14)); later(960, () => at(600, 352, 48));
+  later(1150, () => lpDrip(W, 600, 392, 452, col(), () => {
+    if (pot.lp !== L) { lpBusy = false; return; } L.w = k >= LP_BURN - .06 ? "x" : k >= 1 ? "ok" : "raw"; lpBusy = false; savePot(); drawPot(); beep(L.w === "raw" ? [300, 260] : [900, 1150], .05, "sine", .06);
+    if (L.t < LP_TRIES) later(3200, () => { if (pot.lp === L && L.t < LP_TRIES && !lpBusy) { L.w = null; lpGlass(); } });
+  }));
+  later(1500, () => at(740, 548, 100)); later(1850, () => { s.remove(); $("spoon").style.visibility = ""; }); later(2600, () => { if (lpBusy && pot.lp === L) { lpBusy = false; drawPot(); } });
+}
+setInterval(() => {      // the fire and the cooling
+  const now = performance.now(), dt = Math.min(.25, (now - lpT) / 1000); lpT = now; if (panStill()) return; let ch = false;
+  if (lpOn() && pot.lp.ph === "cook") {
+    const L = pot.lp; L.k += dt / LP_COOK * L.v; if (Math.random() < dt * 1.6) glSteam(L.k > 1.3);
+    if (L.k >= LP_BURN) { L.ph = "burnt"; pot.on = false; savePot(); beep([200, 140], .15, "square", .04); for (let i = 0; i < 6; i++) later(i * 140, () => { if (lpOn()) glSteam(true); }); }
+    drawPot(); ch = true;
+  }
+  S.lp.r.forEach((r, i) => {
+    if (!r.s || r.t >= 1 || !lpHas(r)) return; r.t = Math.min(1, r.t + dt / LP_COOL); ch = true;
+    if (Math.random() < dt * (3.2 - 2 * r.t)) lpWisp(i); if (r.t >= 1) { save(); if (lpV) lpHintSet(); }
+  });
+  if (ch) lpBars();
+  if (ch && (lpSaveT += dt) > 1) { lpSaveT = 0; if (lpOn()) savePot(); else save(); }
+}, 100);
+
+/* ---------- 3. the form: one canvas for the table and for the view from above, made of her pictures ---------- */
+const LP_W = 1560, LP_H = 741, LP_FY = 156 / 741, LP_FH = 337 / 741;                              // the form; where the strip with the roosters lies
+const LP_X = [.0565, .2823, .508, .7335], LP_CW = .219, LP_Y = .229, LP_CH = .42, LP_GX = .0898;      // the four hollows; the groove from the left edge of a hollow
+const LP_GW = 56, LP_GH = 52;                                                                      // cells of the map of a hollow
+const lpIm = {}, lpPic = n => { let i = lpIm[n]; if (!i) { i = lpIm[n] = new Image(); i.onload = () => { i.ok = true; lpShow(); }; i.src = snp(n); } return i.ok ? i : null; };
+let lpIn = null;      // which cells belong to the rooster
+function lpInside() {
+  if (lpIn) return lpIn; const p = lpPic("nk_lp_fill_g"); if (!p) return null;
+  const c = document.createElement("canvas"); c.width = LP_GW; c.height = LP_GH; const g = c.getContext("2d", { willReadFrequently: true });
+  g.drawImage(p, LP_X[0] * LP_W, (LP_Y - LP_FY) * LP_H, LP_CW * LP_W, LP_CH * LP_H, 0, 0, LP_GW, LP_GH);
+  const d = g.getImageData(0, 0, LP_GW, LP_GH).data, m = new Uint8Array(LP_GW * LP_GH); let n = 0; for (let i = 0; i < m.length; i++) if (d[i * 4 + 3] > 120) { m[i] = 1; n++; }
+  return lpIn = { m, n };
+}
+const lpPack = b => { let s = ""; for (let i = 0; i < b.length; i += 8) { let v = 0; for (let j = 0; j < 8; j++) v |= (b[i + j] ? 1 : 0) << j; s += String.fromCharCode(v); } return btoa(s); };
+const lpUnpack = t => { const s = atob(t), b = new Uint8Array(LP_GW * LP_GH); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i >> 3) >> (i & 7) & 1; return b; };
+const lpLive = [null, null, null, null], lpOil = [null, null, null, null];      // the maps being filled and brushed now
+const lpBits = i => lpLive[i] || (typeof S.lp.r[i].a === "string" ? lpLive[i] = lpUnpack(S.lp.r[i].a) : null);
+const lpTmp = () => { const c = document.createElement("canvas"); c.width = Math.round(LP_CW * LP_W); c.height = Math.round(LP_CH * LP_H); return c; };
+let lpA = null, lpB = null, lpM = null;
+function lpMask(bits, grow, col, pic) {      // the map → a soft shape, inside the rooster, in a colour or in her caramel
+  lpA = lpA || lpTmp(); lpM = lpM || Object.assign(document.createElement("canvas"), { width: LP_GW, height: LP_GH });
+  const m = lpM.getContext("2d"), im = m.createImageData(LP_GW, LP_GH); for (let i = 0; i < bits.length; i++) im.data[i * 4 + 3] = bits[i] ? 255 : 0; m.putImageData(im, 0, 0);
+  const g = lpA.getContext("2d"), W = lpA.width, H = lpA.height; g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, W, H); g.imageSmoothingQuality = "high";
+  for (const [x, y] of grow ? [[-grow, 0], [grow, 0], [0, -grow], [0, grow], [0, 0]] : [[0, 0]]) g.drawImage(lpM, x, y, W, H);
+  g.globalCompositeOperation = "source-in"; if (col) { g.fillStyle = col; g.fillRect(0, 0, W, H); }
+  g.globalCompositeOperation = col ? "destination-in" : "source-in"; const p = lpPic(pic); if (p) g.drawImage(p, LP_X[0] * LP_W, (LP_Y - LP_FY) * LP_H, LP_CW * LP_W, LP_CH * LP_H, 0, 0, W, H);
+  g.globalCompositeOperation = "source-over"; return lpA;
+}
+function lpPaint(cv) {
+  const f = lpPic("nk_lp_form"), g = cv.getContext("2d"), W = cv.width, H = cv.height; if (!f) return; g.imageSmoothingQuality = "high"; g.clearRect(0, 0, W, H); g.drawImage(f, 0, 0, W, H);
+  S.lp.r.forEach((r, i) => {
+    const x = LP_X[i] * W, y = LP_Y * H, w = LP_CW * W, h = LP_CH * H, full = LP_CH, all = lpInside();
+    if (r.o || lpOil[i]) { if (all) { g.globalAlpha = .34; g.drawImage(lpMask(r.o ? all.m : lpOil[i], 0, "#FFC93C", "nk_lp_fill_g"), x, y, w, h); g.globalAlpha = 1; } }
+    if (lpHas(r)) {
+      const n = "nk_lp_fill_" + LP_C[r.c];
+      if (r.a === 1) { const p = lpPic(n); if (p) g.drawImage(p, LP_X[i] * LP_W, (LP_Y - LP_FY) * LP_H, LP_CW * LP_W, full * LP_H, x, y, w, h); }
+      else { const b = lpBits(i); if (b) { g.drawImage(lpMask(b, 4, LP_COL[r.c][1], n), x, y, w, h); g.drawImage(lpMask(b, 0, null, n), x, y, w, h); } }
+    }
+    if (r.s) { const p = lpPic("nk_lp_stick"); if (p) { const sh = .425 * H, sw = LP_SW * W; g.drawImage(p, x + LP_GX * W - sw / 2, .632 * H, sw, sh * (p.naturalHeight / p.naturalWidth * sw > sh ? 1 : 1)); } }
+  });
+}
+const LP_SW = .0142;
+// in the square: the same canvas, tilted; a tap opens it, an empty one can be carried away
+{ const dp = drawPlace; drawPlace = function (p) {
+  dp.apply(this, arguments); if (!places[p] || places[p].item !== "lp_form") return; const pi = $(p).querySelector(".pi"); if (!pi) return;
+  pi.innerHTML = `<div class="lpsq" id="lpTab"><div class="lpp"><canvas width="500" height="238"></canvas></div><span class="lpbar" hidden><i></i></span></div>`; const e = $("lpTab"); lpPaint(e.querySelector("canvas")); lpBars();
+  e.addEventListener("pointerdown", ev => {
+    ev.preventDefault(); ev.stopPropagation(); if (drag || lpV) return; const p0 = { x: ev.clientX, y: ev.clientY }, off = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", off); };
+    const mv = v => { if (Math.hypot(v.clientX - p0.x, v.clientY - p0.y) < 12 * scale) return; off(); if (S.lp.r.some(lpHas)) { lpOpen(); return; } drag = { kind: "lp", id: "lp_form", from: p }; lpTake(); showGhost("fruit", `<img src="${img("lp_form")}" alt="" style="width:210px">`, v); };
+    const up = () => { off(); lpOpen(); }; addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", off);
+  });
+}; }
+function lpTable() { const e = $("lpTab"); if (e) lpPaint(e.querySelector("canvas")); lpBars(); }
+// how far the caramel has cooled: a warm glow that fades, a bar with the seconds; «готово» when it may be pulled
+const lpLeft = r => Math.ceil((1 - r.t) * LP_COOL);
+function lpBars() {
+  const R = S.lp.r.filter(r => r.s && lpHas(r)), b = document.querySelector("#lpTab .lpbar");
+  if (b) { const t = R.length ? Math.min(...R.map(r => r.t)) : 0; b.hidden = !R.length; b.classList.toggle("ok", t >= 1); b.firstChild.style.width = t * 100 + "%"; $("lpTab").classList.toggle("done", R.length > 0 && t >= 1); }
+  if (!lpV) return; const box = $("lpCool"); if (!box) return;
+  S.lp.r.forEach((r, i) => {
+    const on = r.s && lpHas(r); let e = box.querySelector(`[data-i="${i}"]`); if (!on) { if (e) e.remove(); return; }
+    if (!e) { e = document.createElement("div"); e.dataset.i = i; e.className = "lpc"; e.style.left = LPF.x + LP_X[i] * LPF.w + "px"; e.style.top = LPF.y + LP_Y * LPF.h + "px"; e.style.width = LP_CW * LPF.w + "px"; e.style.height = LP_CH * LPF.h + "px"; e.innerHTML = `<u></u><span class="lpbar"><i></i><b></b></span>`; box.appendChild(e); }
+    const ok = r.t >= 1; e.classList.toggle("ok", ok); e.querySelector("u").style.opacity = ok ? 0 : (1 - r.t) * .9; e.querySelector("i").style.width = r.t * 100 + "%"; const x = ok ? "Готово" : `Остывает: ${lpLeft(r)} с`, q = e.querySelector("b"); if (q.textContent !== x) q.textContent = x;
+  });
+}
+function lpShow() { if (lpV) { const c = $("lpCv"); if (c) lpPaint(c); } else lpTable(); }
+function lpWisp(i) {
+  const e = document.createElement("div"); e.className = "lpwisp"; const x = LP_X[i] + LP_CW * (.2 + Math.random() * .5);
+  if (lpV) { e.style.left = LPF.x + x * LPF.w + "px"; e.style.top = LPF.y + (.35 + Math.random() * .2) * LPF.h + "px"; $("lpv").appendChild(e); } else { e.style.left = x * 112 + "px"; e.style.top = "38px"; if (!$("lpTab")) return; $("lpTab").appendChild(e); }
+  setTimeout(() => e.remove(), 2000);
+}
+{ const t0 = takeItem; takeItem = function (id, e) {
+  const it = ITEMS[id]; if (!it.lp || it.cat !== "lp") return t0.apply(this, arguments);
+  if (it.bad) { drag = { kind: "donut", id, cell: e.currentTarget }; showGhost("fruit", `<img src="${img(id)}" alt="" style="width:96px">`, e); return; }
+  if (S.stock[id] <= 0) { toast("Не хватает палочек. Купи в магазине"); beep([300, 220], .1); return; }
+  drag = { kind: "lp", id, cell: e.currentTarget }; showGhost("fruit", `<img src="${img(id)}" alt="" style="width:${id === "lp_form" ? 210 : 70}px">`, e); beep([600], .04, "triangle", .04);
+}; }
+lpFormDrop = function (d) {
+  const w = d.p ? toS(d.p) : { x: -1, y: -1 }, here = station === "stove" && tab === "stove", sq = here && d.p && GL_SPOTS.find(p => inRect(toWorld(d.p), placeRect(p)));
+  const home = m => { if (m) { toast(m); beep([300, 220], .1); } const r = d.cell && d.cell.isConnected ? rectOf(d.cell) : { x: 700, y: 680, w: 0, h: 0 }; flyBack(r.x + r.w / 2, r.y + r.h / 2, () => { save(); drawPantry(); lpTable(); }); };
+  if (d.id === "lp_form") {
+    if (sq && !places[sq]) { ghost.hidden = true; lpPut(sq); save(); drawPantry(); drawPot(); beep([300, 240], .07, "triangle", .05); return; }
+    if (sq) return home("Квадратик занят. Поставь форму в свободный");
+    return home(d.from || (d.p && d.p.y > 600) ? "" : "Форму ставят в квадратик у плиты");
+  }
+  home(); if (sq && sq === lpSpot()) lpOpen();
+};
+{ const h0 = hotTargets; hotTargets = function () { h0.apply(this, arguments); GL_SPOTS.forEach(p => { if (drag && drag.kind === "lp" && drag.id === "lp_form") $(p).classList.toggle("hot", !!(drag.p && !places[p] && inRect(toWorld(drag.p), placeRect(p)))); else if ($(p).dataset.lp) $(p).classList.remove("hot"); $(p).dataset.lp = drag && drag.kind === "lp" ? 1 : ""; }); }; }
+$("potBox").addEventListener("pointerdown", e => { if (!lpOn() || pot.lp.ph !== "off") return; e.stopPropagation(); if (lpSpot()) lpOpen(); else toast("Сначала поставь форму в квадратик"); });
+
+/* ---------- 4. the view from above ---------- */
+{ const v = document.createElement("div"); v.id = "lpv"; v.hidden = true; $("stage").appendChild(v); }
+const LPF = { x: 34, y: 60, w: 1010, h: 1010 * 741 / 1560 };                       // the form on the screen
+const LPP = { x: 1078, y: 104, w: 262 }, LPT = { w: 215, sx: .03, sy: .83 };        // the pot at rest; the tilted pot and its spout (parts of the picture)
+const LPB = { x: 1120, y: 366, w: 214, tx: .06, ty: .84 };                         // the brush and its tip
+const LPS = { x: 1150, y: 330, w: 92 };                                           // the bundle of sticks
+function lpOpen() {
+  if (lpV || !lpSpot() || !lpOwned()) return; lessonDrop(); lpV = {}; document.body.classList.add("tvOn"); const v = $("lpv"); v.hidden = false;
+  v.innerHTML = `<canvas id="lpCv" width="1560" height="741" style="left:${LPF.x}px;top:${LPF.y}px;width:${LPF.w}px;height:${LPF.h}px"></canvas><div id="lpCool"></div><div id="lpFlow" hidden></div><div id="lpTools"></div><div id="lpHint"></div><button id="lpX" aria-label="Закрыть">✕</button>`;
+  $("lpX").onpointerdown = e => { e.preventDefault(); e.stopPropagation(); lpClose(); }; $("lpCv").onpointerdown = lpPull; beep([620, 820], .05, "triangle", .04); lpTools(); lpShow();
+}
+function lpClose() {
+  if (!lpV) return; const v = lpV; lpV = null; if (v.off) v.off(); cancelAnimationFrame(v.raf); lpOil.fill(null); document.body.classList.remove("tvOn"); $("lpv").hidden = true; $("lpv").innerHTML = "";
+  save(); drawPot(); lpTable(); drawPantry(); setTimeout(lessonCheck, 500);
+}
+{ const ss = setStation; setStation = function () { if (lpV) lpClose(); ss.apply(this, arguments); lpTable(); }; }
+const lpPotReady = () => lpOn() && pot.lp.ph === "off" && pot.lp.q > 0 && S.lp.r.some(r => !lpHas(r) || r.a !== 1);
+const lpNoOil = () => S.stock.oil < LP_OILN - .001 && !(lpV && lpV.oiled) && !S.inf, lpNeedSt = () => S.lp.r.filter(r => lpHas(r) && !r.s).length;
+function lpTools() {
+  if (!lpV) return; const L = lpPotReady() && pot.lp, R = S.lp.r, dry = R.some(r => !lpHas(r) && !r.o), need = R.some(r => lpHas(r) && !r.s); let h = "";
+  if (L) h += `<div class="lptool" data-t="pot" style="left:${LPP.x}px;top:${LPP.y}px;width:${LPP.w}px"><img src="${nkPot("assets/pot.webp")}" alt="Кастрюля">${lpFoodHTML(L)}</div>`;
+  if (dry && !need) h += `<div class="lptool" data-t="oil" style="left:${LPB.x}px;top:${LPB.y}px;width:${LPB.w}px"><img src="${snp("nk_lp_brush")}" alt="Кисточка с маслом">${lpNoOil() ? `<span class="lpcnt no">Не хватает масла</span>` : ""}</div>`;
+  if (need) h += `<div class="lptool" data-t="stick" style="left:${LPS.x}px;top:${LPS.y}px;width:${LPS.w}px"><img src="${snp("nk_lp_sticks")}" alt="Палочки"><span class="lpcnt${S.stock.lp_stick < lpNeedSt() ? " no" : ""}">${S.stock.lp_stick < 1 ? "Не хватает палочек" : `Палочек: ${Math.floor(S.stock.lp_stick)}`}</span></div>`;
+  $("lpTools").innerHTML = h; $("lpTools").querySelectorAll(".lptool").forEach(e => { e.style.position = "absolute"; e.onpointerdown = ev => ({ pot: lpPour, oil: lpBrush, stick: lpStick })[e.dataset.t](ev, e); }); lpHintSet(); lpBars();
+}
+const lpFoodHTML = L => { const col = L.c === "gold" ? lpSs(.3, 1, L.k) : 1, dark = lpSs(1.18, LP_BURN, L.k), im = (n, o) => `<img class="lpl" src="${snp("nk_lp_pot_" + n)}" alt="" style="opacity:${o.toFixed(3)}">`; return `<div class="${nkOn("pot") && NK_C ? "nkp" : ""}">${col < 1 ? im("0", 1) : ""}${im(LP_C[L.c], col)}${dark ? im("x", dark) : ""}</div>`; };
+function lpHintSet() { const h = $("lpHint"); if (h) h.textContent = lpSay().t; }
+// a tool under the finger: mv(p) every move, up() at the end; the tool never jumps: it keeps the place where it was taken
+function lpHold(ev, el, mv, up) {
+  ev.preventDefault(); ev.stopPropagation(); if (!lpV || lpV.off) return; const v = lpV, id = ev.pointerId, m = e => { if (e.pointerId === id) mv(toStage(e)); };
+  const u = e => { if (e && e.pointerId !== id) return; v.off(); up(e ? toStage(e) : null); };
+  v.off = () => { removeEventListener("pointermove", m); removeEventListener("pointerup", u); removeEventListener("pointercancel", u); v.off = null; };
+  addEventListener("pointermove", m); addEventListener("pointerup", u); addEventListener("pointercancel", u);
+}
+const lpAt = (el, x, y) => { el.style.left = x + "px"; el.style.top = y + "px"; };
+const lpHome = (el, r) => { el.classList.add("glide"); lpAt(el, r.x, r.y); setTimeout(() => el.classList.remove("glide"), 300); };
+// a point of the screen → the hollow and its cell
+function lpCell(x, y, tol) {
+  const u = (x - LPF.x) / LPF.w, w = (y - LPF.y) / LPF.h, I = lpInside(); if (!I) return null; let best = null;
+  for (let i = 0; i < 4; i++) {
+    const cx = (u - LP_X[i]) / LP_CW * LP_GW, cy = (w - LP_Y) / LP_CH * LP_GH; if (cx < -tol || cy < -tol || cx > LP_GW + tol || cy > LP_GH + tol) continue;
+    for (let a = Math.max(0, Math.floor(cy - tol)); a <= Math.min(LP_GH - 1, cy + tol); a++) for (let b = Math.max(0, Math.floor(cx - tol)); b <= Math.min(LP_GW - 1, cx + tol); b++) if (I.m[a * LP_GW + b]) { const d = Math.hypot(b + .5 - cx, a + .5 - cy); if (d <= tol && (!best || d < best.d)) best = { d, i, x: b, y: a }; }
+  }
+  return best;
+}
+// the brush
+function lpBrush(ev, el) {
+  if (lpNoOil()) { toast("Не хватает масла, чтобы смазать форму. Купи в магазине"); beep([300, 220], .1); ev.stopPropagation(); return; }
+  const p0 = toStage(ev), off = { x: LPB.x - p0.x, y: LPB.y - p0.y }, h = el.offsetHeight; let last = null, snd = 0;
+  lpHold(ev, el, p => {
+    const x = p.x + off.x, y = p.y + off.y; lpAt(el, x, y); const t = { x: x + LPB.w * LPB.tx, y: y + h * LPB.ty }, n = last ? Math.ceil(Math.hypot(t.x - last.x, t.y - last.y) / 10) : 1; let ch = false;
+    for (let j = 1; j <= n; j++) ch = lpWet(last ? last.x + (t.x - last.x) * j / n : t.x, last ? last.y + (t.y - last.y) * j / n : t.y) || ch;
+    last = t; if (ch) { if (!lpV.oiled) { lpV.oiled = 1; S.stock.oil = Math.max(0, S.stock.oil - LP_OILN); save(); } if (performance.now() - snd > 170) { snd = performance.now(); beep([210 + Math.random() * 40], .05, "sine", .02); } lpPaint($("lpCv")); }
+  }, () => { lpHome(el, LPB); save(); setTimeout(() => { if (lpV && !lpV.off) lpTools(); }, 300); });
+}
+function lpWet(x, y) {
+  const I = lpInside(); if (!I) return false; let ch = false; const R = 8.5;
+  S.lp.r.forEach((r, i) => {
+    if (r.o || lpHas(r)) return; const cx = ((x - LPF.x) / LPF.w - LP_X[i]) / LP_CW * LP_GW, cy = ((y - LPF.y) / LPF.h - LP_Y) / LP_CH * LP_GH; if (cx < -R || cy < -R || cx > LP_GW + R || cy > LP_GH + R) return;
+    const b = lpOil[i] = lpOil[i] || new Uint8Array(LP_GW * LP_GH); let n = 0;
+    for (let j = 0; j < b.length; j++) { if (!I.m[j]) continue; if (!b[j] && Math.hypot(j % LP_GW + .5 - cx, (j / LP_GW | 0) + .5 - cy) < R) { b[j] = 1; ch = true; } n += b[j]; }
+    if (n >= I.n * .84) { r.o = 1; lpOil[i] = null; ch = true; beep([700], .05, "triangle", .03); }
+  }); return ch;
+}
+// the pot: it tilts over the roosters and pours by itself, the finger only leads it
+function lpPour(ev, el) {
+  const v = lpV, L = pot.lp, p0 = toStage(ev), off = { x: LPP.x - p0.x, y: LPP.y - p0.y }; let P = p0, tilt = 0, last = performance.now(), spl = 0; v.pouring = true;
+  const T = document.createElement("div"); T.className = "lptool"; T.style.cssText = `position:absolute;width:${LPT.w}px;visibility:hidden;pointer-events:none`; T.innerHTML = `<img src="${snp(nkOn("pot") ? "nk_lp_tilt_nut" : "nk_lp_tilt")}" alt="">`; $("lpTools").appendChild(T);
+  const fl = $("lpFlow"); fl.style.background = `linear-gradient(90deg, ${LP_COL[L.c][1]}, ${L.k > 1.3 ? LP_COL[L.c][1] : LP_COL[L.c][0]} 35%, ${LP_COL[L.c][0]} 70%, ${LP_COL[L.c][1]})`;
+  const DROP = 62, spout = () => ({ x: P.x - 92, y: P.y + 34 });      // the spout stands to the left of the finger, so that the finger does not cover the rooster
+  const step = now => {
+    if (lpV !== v || !v.pouring) return; const dt = Math.min(.05, (now - last) / 1000); last = now; const s = spout(), hit = { x: s.x, y: s.y + DROP };
+    const over = hit.x > LPF.x + 20 && hit.x < LPF.x + LPF.w - 20 && hit.y > LPF.y + (LP_Y - .1) * LPF.h && hit.y < LPF.y + (LP_Y + LP_CH + .09) * LPF.h && L.q > 0;
+    tilt = over ? Math.min(1, tilt + dt * 6) : Math.max(0, tilt - dt * 6); const on = tilt > .02; T.style.visibility = on ? "visible" : "hidden"; el.style.visibility = on ? "hidden" : "visible";
+    lpAt(el, P.x + off.x, P.y + off.y); lpAt(T, s.x - LPT.w * LPT.sx, s.y - T.offsetHeight * LPT.sy); T.style.rotate = (1 - tilt) * 40 + "deg"; T.style.transformOrigin = `${LPT.sx * 100}% ${LPT.sy * 100}%`;
+    const run = tilt >= 1 && over; fl.hidden = !run;
+    if (run) {
+      lpAt(fl, hit.x, s.y - 3); fl.style.height = DROP + 6 + "px"; const n = dt * LP_FLOW; L.q = Math.max(0, L.q - n); const c = lpCell(hit.x, hit.y, 3.2), full = !c || S.lp.r[c.i].a === 1 || !lpFill(c, n, L);
+      if (full && (spl += dt) > .07) { spl = 0; lpSplash(hit, L); }
+      if (!full) lpPaint($("lpCv")); if (Math.random() < dt * 7) beep([170 + Math.random() * 50], .05, "sine", .018);
+      if (L.q <= 0 || S.lp.r.every(r => r.a === 1)) { v.off && v.off(); done(); return; }
+    }
+    v.raf = requestAnimationFrame(step);
+  };
+  const done = () => {
+    v.pouring = false; cancelAnimationFrame(v.raf); fl.hidden = true; T.remove(); el.style.visibility = "visible"; const I = lpInside();
+    S.lp.r.forEach((r, i) => { if (!lpLive[i]) return; const n = lpLive[i].reduce((a, b) => a + b, 0); if (I && n >= I.n * .93) { r.a = 1; lpLive[i] = null; } else r.a = lpPack(lpLive[i]); });
+    lpAt(el, P.x + off.x, P.y + off.y); lpPaint($("lpCv"));
+    if (L.q <= 0 || S.lp.r.every(r => r.a === 1)) { pot = emptyPot(); savePot(); el.style.transition = "opacity .3s"; el.style.opacity = "0"; } else { savePot(); lpHome(el, LPP); }
+    save(); setTimeout(() => { if (lpV === v && !v.off) lpTools(); }, 320);
+  };
+  lpHold(ev, el, p => { P = p; }, () => { if (v.pouring) done(); }); v.raf = requestAnimationFrame(step);
+}
+const lpNoise = Float32Array.from({ length: LP_GW * LP_GH }, () => Math.random() * 2.2);
+let lpRest = 0;
+// n roosters of caramel run into the hollow at the cell c and spread from there; false = no room
+function lpFill(c, n, L) {
+  const r = S.lp.r[c.i], I = lpInside(); if (r.s || r.a === 1 || (lpHas(r) && (r.c !== L.c))) return false;
+  const b = lpBits(c.i) || (lpLive[c.i] = new Uint8Array(LP_GW * LP_GH)); if (!lpHas(r)) { r.c = L.c; r.k = L.k; r.a = "-"; r.t = 0; }
+  let k = Math.floor(lpRest += n * I.n), left = 0; lpRest -= k; const at = j => Math.hypot(j % LP_GW - c.x, (j / LP_GW | 0) - c.y) + lpNoise[j];
+  while (k > 0) {
+    const F = []; for (let j = 0; j < b.length; j++) { if (!I.m[j] || b[j]) continue; const x = j % LP_GW; if (j === c.y * LP_GW + c.x || (x && b[j - 1]) || (x < LP_GW - 1 && b[j + 1]) || b[j - LP_GW] || b[j + LP_GW]) F.push([at(j), j]); }
+    if (!F.length) break; F.sort((p, q) => p[0] - q[0]); const m = Math.min(k, Math.max(3, Math.ceil(F.length / 5))); for (let i = 0; i < m && i < F.length; i++) { b[F[i][1]] = 1; k--; }
+  }
+  for (let j = 0; j < b.length; j++) left += I.m[j] && !b[j] ? 1 : 0;
+  if (left <= I.n * .012) { r.a = 1; lpLive[c.i] = null; beep([520, 660], .05, "triangle", .04); } return true;
+}
+function lpSplash(h, L) {
+  for (let i = 0; i < 3; i++) { const e = document.createElement("i"); e.className = "lpspl"; e.style.background = LP_COL[L.c][0]; e.style.left = h.x + "px"; e.style.top = h.y + "px"; $("lpv").appendChild(e); const a = Math.random() * 6.28, r = 18 + Math.random() * 30; e.animate([{ transform: "translate(-50%,-50%)", opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r * .7}px) scale(.4)`, opacity: 0 }], { duration: 380, easing: "ease-out" }).onfinish = () => e.remove(); }
+}
+// a stick from the bundle into a groove
+function lpStick(ev, el) {
+  if (S.stock.lp_stick < 1) { toast(`Не хватает палочек: нужно ${lpNeedSt()}, а есть 0. Купи в магазине`); beep([300, 220], .1); ev.stopPropagation(); return; }
+  const sw = LP_SW * LPF.w, sh = .425 * LPF.h, e = document.createElement("img"); e.src = snp("nk_lp_stick"); e.alt = ""; e.className = "lptool"; e.style.cssText = `position:absolute;width:${sw}px;height:${sh}px`; $("lpTools").appendChild(e);
+  let P = toStage(ev); const put = p => { P = p; lpAt(e, p.x - sw / 2, p.y - sh * .6); }; put(P);
+  lpHold(ev, el, put, () => {
+    const gx = i => LPF.x + (LP_X[i] + LP_GX) * LPF.w, i = [0, 1, 2, 3].filter(i => lpHas(S.lp.r[i]) && !S.lp.r[i].s && Math.abs(P.x - gx(i)) < 88 && P.y > LPF.y && P.y < LPF.y + LPF.h + 60).sort((a, b) => Math.abs(P.x - gx(a)) - Math.abs(P.x - gx(b)))[0];
+    e.classList.add("glide"); if (i === undefined) { lpAt(e, LPS.x + LPS.w / 2, LPS.y + 20); e.style.opacity = .3; setTimeout(() => e.remove(), 290); return; }
+    lpAt(e, gx(i) - sw / 2, LPF.y + .632 * LPF.h); S.stock.lp_stick--; drawPantry(); const r = S.lp.r[i]; r.s = 1; r.t = 0; save(); beep([420, 520], .05, "triangle", .04);
+    setTimeout(() => { e.remove(); lpShow(); if (lpV && !lpV.off) lpTools(); }, 290);
+  });
+}
+// pulling: the finger takes the rooster by the stick, it comes out with a click. Too early, not oiled, not cooked, not full = broken
+const LP_WHY = r => r.t < 1 ? "Карамель ещё не застыла" : r.k < 1 ? "Карамель была недоварена" : !r.o ? "Форма не смазана, карамель прилипла" : "Петушок налит не до конца";
+function lpPull(ev) {
+  ev.stopPropagation(); if (!lpV || lpV.off) return; const p0 = toStage(ev), u = (p0.x - LPF.x) / LPF.w, w = (p0.y - LPF.y) / LPF.h, i = [0, 1, 2, 3].find(i => S.lp.r[i].s && u > LP_X[i] && u < LP_X[i] + LP_CW && w > LP_Y - .03 && w < 1.03); if (i === undefined) return;
+  const r = S.lp.r[i], k = LP_CW * LPF.w / 424, x0 = LPF.x + LP_X[i] * LPF.w, y0 = LPF.y + LP_Y * LPF.h; let e = null, P = p0, bad = false;
+  lpHold(ev, null, p => {
+    P = p; const dx = p.x - p0.x, dy = p.y - p0.y; if (!e) {
+      if (Math.hypot(dx, dy) < 24) return; bad = r.t < 1 || r.k < 1 || !r.o || r.a !== 1; e = document.createElement("img"); e.className = "lpfly"; e.alt = ""; e.src = img("lp_" + r.c + (bad ? "_x" : "")); e.style.position = "absolute"; e.style.width = (bad ? 373 / .84 : 424) * k + "px"; $("lpv").appendChild(e);
+      if (bad) { toast(LP_WHY(r)); beep([240, 160, 120], .06, "square", .04); } else { beep([520, 780], .05, "triangle", .05); S.lpG = (S.lpG || 0) + 1; }
+      const id = "lp_" + r.c + (bad ? "_x" : ""); S.stock[id] = (S.stock[id] || 0) + 1; addRecent(id); lpLive[i] = null; S.lp.r[i] = lpR0(); if (!S.lp.r.some(lpHas)) { S.lpN = (S.lpN || 0) + 1; lpGuideEnd(); } save(); drawPantry(); lpPaint($("lpCv"));
+    }
+    lpAt(e, x0 + dx, y0 + dy);
+  }, () => {
+    if (!e) return; const x = x0 + P.x - p0.x, y = y0 + P.y - p0.y;
+    e.animate([{ left: x + "px", top: y + "px", transform: "scale(1)", opacity: 1 }, { left: "620px", top: "470px", transform: "scale(.4)", opacity: .2 }], { duration: 420, easing: "ease-in", fill: "forwards" }).onfinish = () => e.remove();
+    if (lpV) lpTools();
+  });
+}
+
+/* ---------- 5. «Выдача» and the guests: 1–4 of one colour ---------- */
+const LP_FAN = { 1: [0], 2: [-10, 10], 3: [-17, 0, 17], 4: [-24, -8, 8, 24] };
+lpPackHTML = function (g, w) { const n = g.n || 1, k = w * [0, .92, .74, .66, .6][n], h = Math.round(k * 595 / 424 * 1.05); return `<div class="lppk" style="width:${w}px;height:${h}px">${LP_FAN[n].map(a => `<img src="${img("lp_" + g.c)}" alt="" style="width:${k}px;left:${w * .5 - k * .405}px;transform:rotate(${a}deg)">`).join("")}</div>`; };
+function lpWant(c) { if (!order || !waiting || order.chal) return null; const l = oItems(order).filter(e => e.type === "lolly"); otray.forEach(g => { if (!g.lolly) return; const i = l.findIndex(e => e.fruit === g.c && (e.n || 1) === g.n); if (i >= 0) l.splice(i, 1); }); return l.find(e => e.fruit === c) || l[0] || null; }
+let lpPk = 0;
+lpServe = function (d) {
+  const c = ITEMS[d.id].lpc, back = () => { const r = d.cell && d.cell.isConnected ? rectOf(d.cell) : { x: 900, y: 650, w: 0, h: 0 }; flyBack(r.x + r.w / 2, r.y + r.h / 2); }, no = m => { toast(m); beep([300, 220], .1); back(); };
+  if (ITEMS[d.id].bad) return no("Сломанного петушка не отдают"); if (!(order && waiting)) return no(nobodyWaits()); if (performance.now() < lpPk) return back();
+  const e = lpWant(c), n = e ? e.n || 1 : 1; if (S.stock[d.id] < n) return no(`Гость просит ${n}, а готовых ${Math.floor(S.stock[d.id])}`);
+  if (otray.length >= OT_MAX) return no("На подносе нет места");
+  S.stock[d.id] -= n; addRecent(d.id); save(); drawPantry(); ghost.hidden = true; const g = { lolly: true, c, n }, o = order, W = 150, cx = PASS_ST.x + PASS_ST.w / 2, by = PASS_ST.y + PASS_ST.h - 34, p = d.p || { x: cx, y: by }, box = document.createElement("div"); lpPk = performance.now() + 500 + n * 170;
+  box.className = "lphop"; box.style.left = cx - W / 2 + "px"; $("stage").appendChild(box); box.innerHTML = lpPackHTML(g, W); box.style.top = by - box.offsetHeight + "px";
+  [...box.querySelectorAll("img")].forEach((m, i) => { const t = m.style.transform; m.animate([{ transform: `translate(${p.x - cx}px,${p.y - by}px)`, opacity: 1 }, { transform: `translate(${(p.x - cx) / 2}px,${Math.min(0, p.y - by) - 60}px)`, offset: .5 }, { transform: t }], { duration: 340, delay: i * 170, easing: "ease-out", fill: "backwards" }); if (i) m.style.visibility = "hidden"; later(i * 170, () => { m.style.visibility = ""; beep([560 + i * 70], .04, "triangle", .04); }); });
+  later(n * 170 + 330, () => { box.remove(); if (order !== o || !waiting) returnDish(g); else serveNow(g); });
+};
+lpPick = pool => { const l = pool.filter(k => k.startsWith("lolly:")); return l.length && Math.random() < .14 ? rnd(l) : null; };
+{ const tv = teaV; teaV = e => { tv(e); if (e.type === "lolly") { const r = Math.random(); e.n = r < .35 ? 1 : r < .65 ? 2 : r < .85 ? 3 : 4; } return e; }; }
+ORDER_LINES.lolly = [() => "Здравствуйте! Мне петушка на палочке, пожалуйста."];
+THANKS.lolly = ["Прямо как в детстве! Спасибо.", "Блестит как стёклышко. Спасибо!", "Сладкий и прозрачный! Спасибо."];
+PAY.lolly = 45; PATIENCE.lolly = 240; DISH_NAME.lolly = "Петушки"; UNIT2.lolly = "2 порции";
+lpJudge = (g, o) => !g.lolly ? [3, "Это не петушки, которые были в заказе... Ну ладно."] : o.type !== "lolly" ? [5, "Это петушки, а в заказе было другое... Ну ладно, съем."] : [PAY.lolly, null];
+
+/* ---------- 6. the shop, the book, the drawer, the lessons ---------- */
+const lpBook = () => { const bt = BOOK_TABS.find(b => b.types.includes("tea")) || BOOK_TABS.find(b => b.types.includes("pie")); if (bt && lpOwned() && !bt.types.includes("lolly")) bt.types.push("lolly"); };
+const lpBuy = c => () => { if (!S.own.includes("lolly:" + c)) S.own.push("lolly:" + c); lpKeep(); if (c === "gold" && S.stock.lp_stick < 8) S.stock.lp_stick = 8; lpBook(); applyLocks(); drawPantry(); lpTable(); };
+XM_ITEMS.push(
+  { g: "rec", id: "lolly", lp: true, name: "Петушки на палочке", price: 6000, img: "nk_lp_g", desc: "Карамельные петушки из сахара, воды и лимона. С рецептом даётся форма на 4 петушка и 8 палочек. Гости просят от 1 до 4 штук.", have: () => S.own.includes("lolly:gold"), need: () => null, buy: lpBuy("gold") },
+  { g: "rec", id: "lolly_red", lp: true, name: "Красный петушок", price: 2000, img: "nk_lp_r", desc: "Карамель варят на вишнёвом соке вместо воды. Гости платят больше.", have: () => S.own.includes("lolly:red"), need: () => S.own.includes("lolly:gold") ? null : "Сначала петушки на палочке", buy: lpBuy("red") },
+  { g: "rec", id: "lolly_orange", lp: true, name: "Оранжевый петушок", price: 2000, img: "nk_lp_o", desc: "Карамель варят на апельсиновом соке вместо воды. Гости платят больше.", have: () => S.own.includes("lolly:orange"), need: () => S.own.includes("lolly:gold") ? null : "Сначала петушки на палочке", buy: lpBuy("orange") });
+REC_FROM.lolly = "сахар, вода, лимон, масло для формы, 4 палочки. Получается 4 петушка"; REC_FROM.lolly_red = "сахар, стакан вишнёвого сока, лимон, масло для формы, 4 палочки. Получается 4 петушка"; REC_FROM.lolly_orange = "сахар, стакан апельсинового сока, лимон, масло для формы, 4 палочки. Получается 4 петушка";
+{ const how = (liq, look) => [`Насыпь в кастрюлю сахар, ${liq} и капни лимонного сока: перетащи на кастрюлю лимон.`, `Включи плиту и не мешай. ${look}`,
+  "Нажми на стакан «Проверить»: капля расплылась, значит, рано. Капля стала твёрдым шариком, значит, готово. Попыток только 2.", "Выключи плиту. Чёрная карамель сгорела, её выливают.",
+  "Форму поставь в квадратик у плиты и нажми на неё. Смажь петушков кисточкой с маслом.", "Веди кастрюлю над петушками. Не лей мимо, иначе на последнего не хватит.", "Положи палочки в бороздки. Когда полоска остывания дойдёт до конца, тяни петушка за палочку.", "Гости просят от 1 до 4. Перетащи петушка на «Выдачу»."];
+  REC_HOW.lolly = how("налей воду из кувшина", "Прозрачный сироп станет янтарным."); REC_HOW.lolly_red = how("вылей стакан вишнёвого сока", "По цвету сока готовность почти не видна, поэтому проверяй."); REC_HOW.lolly_orange = how("вылей стакан апельсинового сока", "По цвету сока готовность почти не видна, поэтому проверяй."); }
+/* ---------- the mayor leads through the whole recipe (user 26.12 11:00) ----------
+   S.lpGd = the colour he leads by, "end" = the last words. The first visit to the stove with the recipe starts it; the button «Туториал» starts it again, for any recipe */
+const LP_JU = { red: ["вишнёвого сока", "cherry", "вишни"], orange: ["апельсинового сока", "orange", "апельсинов"] };
+const lpGo = () => { delete (S.lessons = S.lessons || {}).lolly; S.lpGd = null; if (!atWork) go(true); setStation("stove"); };
+const lpCellEl = id => () => { const e = document.querySelector(`#pantryGrid .dcell[data-f="${id}"]`); return e && e.offsetParent ? e : null; }, lpTool = t => () => document.querySelector(`.lptool[data-t="${t}"]`);
+const lpFull = c => Object.keys(places).find(p => { const g = places[p]; return g && isGlass(g) && g.f === LP_JU[c][1] && g.j >= .7 && !((g.w || 0) > .05); });
+// what to do now: t = the words, e = the thing to show
+function lpSay() {
+  const R = S.lp.r, L = lpOn() ? pot.lp : null, gd = S.lpGd, c = L ? L.c : gd && gd !== "end" ? gd : "gold", has = R.filter(lpHas), say = (t, e) => ({ t, e }), lack = (id, what) => (S.stock[id] || 0) < 1 && !S.inf ? `Не хватает ${what}. Купи в «Магазине», потом продолжим.` : null;
+  if (gd === "end") return say("Петушки лежат в ящике. Гость просит от 1 до 4: перетащи петушка на «Выдачу».");
+  if (lpV) {
+    if (lpV.pouring) return say("Веди кастрюлю над петушками. Полный петушок: переходи к следующему, мимо не лей.");
+    const pour = lpPotReady(), dry = R.some(r => !lpHas(r) && !r.o), need = lpNeedSt();
+    if (dry && !has.length && lpNoOil()) return say("Не хватает масла, чтобы смазать форму. Купи его в «Магазине».", lpTool("oil"));
+    if (dry && !(need && !pour)) return say("Возьми кисточку и проведи маслом по каждому петушку, иначе карамель прилипнет.", lpTool("oil"));
+    if (pour && R.some(r => !lpHas(r) || (r.a !== 1 && !r.s))) return say("Возьми кастрюлю и веди её над петушками: карамель польётся сама. Заполни каждого до краёв.", lpTool("pot"));
+    if (need) { const n = Math.floor(S.stock.lp_stick); return n < need ? say(`Не хватает палочек: нужно ${need}, а есть ${n}. ${n ? "Положи эти, остальные купи" : "Купи их"} в «Магазине».`, lpTool("stick")) : say(`Положи палочку в каждую бороздку. Осталось положить: ${need}. Всего палочек: ${n}.`, lpTool("stick")); }
+    if (has.length) return has.some(r => r.t >= 1) ? say("Остыл! Возьми петушка за палочку и потяни вверх.") : say("Карамель остывает. Над петушком полоска: пока она не дойдёт до конца, не трогай, сломается.");
+    return say(L ? "Доведи карамель до готовности и возвращайся к форме." : "Форма готова. Закрой её и свари карамель.");
+  }
+  if (tab === "juice") {
+    if (c === "gold" || L) return say("Петушков варят на «Плите». Открой её вверху.");
+    const p = lpFull(c); if (p && /^[pg]/.test(p)) return say(`Стакан ${LP_JU[c][0]} готов. Теперь открой вверху «Плиту».`);
+    if (p) return say("Перетащи полный стакан вниз, в «Отложено».");
+    { const no = lack(LP_JU[c][1], LP_JU[c][2]); if (no && !pressFruit && jj.amt <= .02 && !(places.juicer && places.juicer.j > .05)) return say(no);
+      const u = `Для ${c === "red" ? "красных" : "оранжевых"} петушков вместо воды нужен сок ${c === "red" ? "вишни" : "апельсина"}.`, F = LP_JU[c][1];
+      if (!places.juicer) return say(`${u} Возьми пустой стакан и поставь под соковыжималку.`, () => $("stack"));
+      if (pressFruit || pressing) return say("Потяни рычаг вниз и держи. Кружок станет зелёным: отпускай.", () => $("pressHit"));
+      if (jj.amt > .02 && jj.f === F) return say(`Нажми на соковыжималку и держи, пока сок не дойдёт до черты. Стакан должен быть полный, без воды.`, () => $("pourHit"));
+      return say(`${places.juicer.j > .05 ? "Стакан ещё не полный." : u} Перетащи ${c === "red" ? "вишню" : "апельсин"} в соковыжималку.`, lpCellEl(F)); }
+  }
+  if (has.length && !L) {
+    const f = () => $("lpTab"); if (has.some(r => !r.s)) return S.stock.lp_stick < 1 && !S.inf ? say(`Не хватает палочек: нужно ${lpNeedSt()}, а есть 0. Купи их в «Магазине».`, f) : say("Нажми на форму и положи палочки.", f);
+    return has.some(r => r.t >= 1) ? say("Петушки остыли. Нажми на форму и вытяни их за палочки.", f) : say("Петушки остывают. Жди, пока полоска на форме дойдёт до конца.", f);
+  }
+  if (!L) {
+    if (pot.kind || pot.n || pot.stage !== "prep") return glOn() && pot.gl.j === 1 && c === "red" ? say("Сок уже в кастрюле. Насыпь в него сахар.", lpCellEl("sugar")) : say("Кастрюля занята. Доведи дело до конца или вылей её.");
+    if (!pot.sugar) return say(lack("sugar", "сахара") || "Начнём с карамели. Возьми в ящике сахар и перетащи на кастрюлю.", lpCellEl("sugar"));
+    if (c !== "gold") { if (pot.water > 0) return say("В кастрюле вода, а нужен сок. Вылей её и насыпь сахар заново.", () => $("potDump")); const p = lpFull(c); return p && /^[pg]/.test(p) ? say(`Перетащи стакан ${LP_JU[c][0]} на кастрюлю.`, () => $(p)) : say(`Воду не лей, нужен стакан ${LP_JU[c][0]}. Открой вверху «Стол», выжми полный стакан и поставь его в «Отложено».`); }
+    if (pot.water < 1) return say(lack("water", "воды") || "Нажми в ящике на кувшин, потом держи палец на кастрюле, пока вода не остановится сама.", waterOn ? () => $("potBox") : lpCellEl("water"));
+    return say(lack("lemon", "лимона") || "Перетащи на кастрюлю лимон: капля сока, чтобы карамель была прозрачной.", lpCellEl("lemon"));
+  }
+  if (L.ph === "prep") return !pot.sugar ? say(lack("sugar", "сахара") || "Теперь насыпь в кастрюлю сахар.", lpCellEl("sugar")) : !L.le ? say(lack("lemon", "лимона") || "Перетащи на кастрюлю лимон: капля сока, чтобы карамель была прозрачной.", lpCellEl("lemon")) : say("Включи плиту: нажми на ручку. Мешать карамель не надо.", () => $("knob"));
+  if (L.ph === "cook") {
+    const g = () => $("lpGl"), k = () => $("knob"); if (L.w === "ok") return say("Твёрдый шарик: карамель готова! Сразу выключи плиту.", k); if (L.w === "raw") return say(L.t < LP_TRIES ? "Капля расплылась: ещё рано. Подожди и проверь ещё раз, осталась одна попытка." : "Капля расплылась: ещё рано. Попыток больше нет, подожди немного и выключи плиту.");
+    if (L.w === "x" || L.k > 1.25) return say("Карамель темнеет и вот-вот сгорит. Выключай плиту!", k); if (L.t >= LP_TRIES) return say("Попыток больше нет. Подожди немного и выключи плиту.", k);
+    if (c === "gold") return L.k < .8 ? say("Карамель варится. Жди, пока прозрачный сироп станет янтарным.") : say("Сироп потемнел. Нажми на стакан «Проверить». Попыток только две.", g);
+    return say(L.k * LP_COOK / L.v < 11 ? "Карамель варится. По цвету сока готовность не видна, подожди секунд 15." : "Пора проверить: нажми на стакан «Проверить». Попыток только две.", L.k * LP_COOK / L.v < 11 ? null : g);
+  }
+  if (L.ph === "burnt") return say("Карамель сгорела. Вылей кастрюлю и начни сначала.", () => $("potDump"));
+  return lpSpot() ? say("Карамель готова. Нажми на форму, чтобы разлить её.", () => $("lpTab")) : say(GL_SPOTS.some(p => !places[p]) ? "Возьми в ящике форму для петушков и поставь в свободный квадратик у плиты." : "Освободи один квадратик у плиты: туда встанет форма для петушков.", lpCellEl("lp_form"));
+}
+function lpGuide(c) { lessonDrop(); S.lpGd = c; save(); $("helpPick").hidden = true; if (lpOn()) drawPot(); beep([620, 780], .05, "triangle", .03); }
+let lpPotFree = false;
+function lpGuideStop(quiet) { S.lpGd = null; (S.lessons = S.lessons || {}).lolly = 1; $("tutRing").hidden = true; save(); if (lpOn()) drawPot(); if (quiet !== true) setTimeout(lessonCheck, 600); }
+function lpGuideEnd() { if (!S.lpGd) return; S.lpGd = "end"; setTimeout(() => { if (S.lpGd === "end") lpGuideStop(); }, 9000); }
+if (S.lpGd === "end") { S.lpGd = null; (S.lessons = S.lessons || {}).lolly = 1; }
+{ const e = document.createElement("div"); e.id = "lpGd"; e.style.display = "none"; $("stage").appendChild(e); }
+{ const c0 = lessonCheck; lessonCheck = function () {
+  if (S.lpGd && lpOwned()) return;
+  if (!lesson && !tut && S.tut !== 0 && atWork && tab === "stove" && lpOwned() && !(S.lessons || {}).lolly && (lpOn() || (!pot.kind && !pot.n && pot.stage === "prep"))) { lpGuide(lpOn() ? pot.lp.c : "gold"); return; }
+  c0();
+}; }
+{ const k0 = mSayPick; mSayPick = function () {
+  const r = k0.apply(this, arguments); if (!S.lpGd || !lpOwned() || !atWork || tut || paused || !(tab === "stove" || tab === "juice")) return r;
+  if (!r ? tab !== "juice" || !$("lesson").hidden || MSAY_BLOCK.some(id => { const e = $(id); return e && !e.hidden && getComputedStyle(e).display !== "none"; }) : !(r.id === "lpHint" || r.id === "stoveHint")) return r;
+  const e = $("lpGd"), t = lpSay().t; if (e.textContent !== t) e.textContent = t; return { id: "lpGd", pos: lpV ? "low" : "" };
+}; }
+// the buttons beside his words: «Туториал» = choose the recipe he leads by
+{ const b = document.createElement("div"); b.className = "msB"; b.innerHTML = `<button id="msTut">Туториал</button><button id="msEnd" hidden aria-label="Закончить туториал">✕</button>`; mSay.appendChild(b);
+  for (const n of ["pointerdown", "pointerup"]) b.addEventListener(n, e => e.stopPropagation());
+  $("msTut").onclick = e => { e.stopPropagation(); lpPicker(); }; $("msEnd").onclick = e => { e.stopPropagation(); lpGuideStop(); }; }
+function lpPicker() {
+  const hp = $("helpPick"); if (!hp.hidden) { hp.hidden = true; return; } if (lpV) lpClose();
+  const ks = lessonsHere(), lp = lpOwned() && (tab === "stove" || tab === "juice") ? ["gold", "red", "orange"].filter(c => lpOwned(c)) : [];
+  if (!ks.length && !lp.length) { toast("Здесь пока нечему учиться"); return; }
+  hp.innerHTML = "<b>По какому рецепту вести?</b>" + lp.map(c => `<button data-lp="${c}">${LP_CN[c][0]}</button>`).join("") + ks.map(k => `<button data-k="${k}">${LESSONS[k].name}</button>`).join("");
+  hp.querySelectorAll("button").forEach(b => b.onclick = ev => { ev.stopPropagation(); if (b.dataset.lp) lpGuide(b.dataset.lp); else { if (S.lpGd) lpGuideStop(); lessonDrop(); lessonStart(b.dataset.k); } }); hp.hidden = false;
+}
+{ const h0 = $("helpBtn").onclick; $("helpBtn").onclick = e => { if (lpOwned() && (tab === "stove" || tab === "juice")) { e.stopPropagation(); lpPicker(); } else h0(e); }; }
+addEventListener("pointerdown", e => { if (e.target.closest && e.target.closest("#mSay")) e.stopImmediatePropagation(); }, true);
+setInterval(() => {      // the ring round the thing he speaks about, the hints of the top view
+  /* another dish was begun in the pot while he leads: he stops, so that its own hints can speak */
+  { const other = !lpOn() && !!(pot.kind || pot.n || pot.stage !== "prep") && !(glOn() && pot.gl.j === 1 && S.lpGd === "red"); if (other && lpPotFree && S.lpGd && S.lpGd !== "end" && !S.lp.r.some(lpHas)) lpGuideStop(true); lpPotFree = !other; }
+  const on = !!(S.lpGd && lpOwned()); $("msEnd").hidden = !on; if (lpV) lpHintSet(); if (lpOn() && !lpV && (on || lpHints())) { const h = $("stoveHint"), t = lpSay().t; if (h.textContent !== t) h.textContent = t; }
+  if (lesson || tut) { if (lpRing) { $("tutRing").classList.remove("lpr"); lpRing = false; } return; } const ring = $("tutRing"), e = on && !mSay.hidden && $("lpGd").classList.contains("msaid") && !drag && !(lpV && lpV.off) && lpSay().e, el = e && e(); if (!el) { if (lpRing) { ring.hidden = true; ring.classList.remove("lpr"); lpRing = false; } return; }
+  const r = el.getBoundingClientRect(); if (!r.width) { ring.hidden = true; return; } lpRing = true; ring.classList.add("lpr"); ring.hidden = false;
+  ring.style.left = (r.left - offX) / scale - 10 + "px"; ring.style.top = (r.top - offY) / scale - 10 + "px"; ring.style.width = r.width / scale + 20 + "px"; ring.style.height = r.height / scale + 20 + "px";
+}, 150);
+let lpRing = false;
+// one glass of cherry juice in the pot: glintwein or red caramel
+{ const n0 = glNeedText; glNeedText = function () { const t = n0.apply(this, arguments); return pot.gl.j === 1 && lpOwned("red") ? "Для глинтвейна налей ещё стакан вишнёвого сока. Для красных петушков насыпь сахар" : t; }; }
+{ const o0 = panOrder; panOrder = function (l) {
+  l = o0(l); if (!lpOwned()) return l; if (lpSpot()) l = l.filter(id => id !== "lp_form"); if (pantryCat !== "stove") return l;
+  const first = tab === "stove" ? ["sugar", "water", "lemon", "lp_form", "oil", "lp_stick", ...LP_WHOLE] : LP_WHOLE; return [...first.filter(id => l.includes(id)), ...l.filter(id => !first.includes(id))];
+}; }
+{ const d0 = drawAdmin; drawAdmin = function () {
+  d0.apply(this, arguments);
+  $("admBody").insertAdjacentHTML("beforeend", `<div class="arow"><b>Петушки</b><button id="admLp1">Всё для петушков</button><button id="admLp2">Готовая карамель</button><button id="admLp0">Купить по-настоящему</button></div>`);
+  $("admLp1").onclick = () => { ["gold", "red", "orange"].forEach(c => lpBuy(c)()); for (const k of ["sugar", "water", "lemon", "oil", "cherry", "orange"]) S.stock[k] = Math.max(S.stock[k] || 0, 8); S.stock.lp_stick = 24; save(); drawPantry(); $("admin").hidden = true; lpGo(); };
+  $("admLp2").onclick = () => { ["gold", "red", "orange"].forEach(c => lpBuy(c)()); S.stock.lp_stick = Math.max(8, S.stock.lp_stick); S.stock.oil = Math.max(2, S.stock.oil); pot = emptyPot(); pot.sugar = true; pot.water = 1; lpStart(rnd(["gold", "red", "orange"]), 1); Object.assign(pot.lp, { ph: "off", k: 1.1 }); lpPut(); savePot(); $("admin").hidden = true; lpGo(); };
+  $("admLp0").onclick = () => { S.own = S.own.filter(k => !k.startsWith("lolly:")); S.mit = 11000; S.xm.on = true; save(); $("admin").hidden = true; openXmas(); };
+}; }
+if (lpOwned()) setTimeout(() => ["nk_lp_form", "nk_lp_fill_g", "nk_lp_fill_r", "nk_lp_fill_o", "nk_lp_stick"].forEach(lpPic), 1500);
+if (lpOwned()) setTimeout(() => ["g", "r", "o"].flatMap(c => ["pot_" + c, "pot_" + c + "b", "w_" + c + 0, "w_" + c + 1]).concat("pot_0", "pot_x", "w", "w_x", "sticks", "brush", "tilt", "tilt_nut").forEach(n => { new Image().src = snp("nk_lp_" + n); }), 3000);
+try { lpBook(); applyLocks(); if (S.lp.on) { delete S.lp.on; lpPut(); } { const f = lpSpot(); if (f) { lpPic("nk_lp_form"); drawPlace(f); } } GL_SPOTS.forEach(id => { $(id).hidden = !(glOwned() || lpOwned()); }); if (lpOn()) { if (pot.lp.ph === "cook") pot.on = true; } drawPot(); lpTable(); drawPantry(); } catch (e) { console.error("lol restore", e); }
 </script>
 </body></html>
