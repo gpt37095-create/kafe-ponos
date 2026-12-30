@@ -11474,9 +11474,9 @@ S.adv = S.adv || {}; S.adv.cal = S.adv.cal || {}; S.adv.got = S.adv.got || {}; S
 if (S.adv.off === undefined) S.adv.off = ADV_TEST ? advOff0() : 0;
 if (ADV_TEST && !S.adv.t17) { S.adv.t17 = 1; S.adv.off = advOff0(); }   // test saves: the calendar starts today, not on the day it was first opened
 const advD = () => advReal() + (S.adv.off || 0) - 20;   // 0 = 20.12, the release day
-const advIdx = () => { const d = advD(); return d < 0 ? 0 : d === 0 ? 2 : d <= 10 ? d + 2 : d === 11 ? 14 : 15; };   // 20.12: doors 1 (gift) + 2 (3 game days); then one door a day; 31.12: doors 13 (3 game days) + 14 (gift)
-const advLo = () => { const d = advD(); return d === 0 ? 1 : d === 11 ? 13 : advIdx(); };
-const advOkDoor = k => k === 1 || (k === 14 ? !!S.adv.cal[13] : advDd() >= 3);             // 1..14 = which door is open today; ≥15 the calendar is over
+const advIdx = () => { const d = advD(); return d < 0 ? 0 : d === 0 ? 2 : d <= 10 ? d + 2 : d === 11 ? 13 : d === 12 ? 14 : 15; };   // 30.12 (user): 13 on 31.12, 14 on 1.01.   20.12: doors 1 (gift) + 2 (3 game days); then one door a day; 31.12: doors 13 (3 game days) + 14 (gift)
+const advLo = () => { const d = advD(); return d === 0 ? 1 : advIdx(); };
+const advOkDoor = k => k === 1 || advDd() >= 3;             // 1..14 = which door is open today; ≥15 the calendar is over
 const advHutAdd = (pl, nl) => { S.hut = S.hut || { pl: 0, nl: 0 }; S.hut.pl = Math.min(HUT_PL, (S.hut.pl || 0) + pl); S.hut.nl = Math.min(HUT_NL, (S.hut.nl || 0) + nl); };
 const advRec = (...keys) => () => { keys.forEach(k => { if (!S.own.includes(k)) S.own.push(k); }); if (typeof drawTea === "function") drawTea(); if (typeof applyLocks === "function") applyLocks(); };
 const advAddon = k => () => { S.addon = S.addon || {}; S.addon[k] = true; if (typeof drawTea === "function") drawTea(); };
@@ -11603,7 +11603,7 @@ function advDoorTap(k) {
     r.innerHTML = `<div class="rv"><img src="${advImg(c.img)}" alt=""><h2>${c.n}</h2><p>Окошко закрылось, но этот рецепт можно купить.</p><button class="advBuy" id="advBuyB">Купить за ${c.buy.coins.toLocaleString("ru-RU")} ${COIN}</button><small>Нажми рядом, чтобы закрыть</small></div>`;
     r.onclick = e => { r.hidden = true; };
     $("advBuyB").onclick = e => { e.stopPropagation(); if (!S.inf && S.coins < c.buy.coins) { beep([300, 220], .1); $("advBuyB").classList.add("no"); return; } if (!S.inf) S.coins -= c.buy.coins; showCoins(); S.adv.cal[k] = true; advTake(c); };
-  } else if (st === "future" || st === "missed" || st === "wait") { if (st === "wait") toast(k === 14 ? "Сначала открой предпоследнее окошко" : "Окошко откроется, когда пройдёшь 3 игровых дня: " + advDd() + " из 3"); const el = document.querySelector(`.advDoor[data-k="${k}"]`); el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); beep([260], .06, "triangle", .04); }
+  } else if (st === "future" || st === "missed" || st === "wait") { if (st === "wait") toast("Окошко откроется, когда пройдёшь 3 игровых дня: " + advDd() + " из 3"); const el = document.querySelector(`.advDoor[data-k="${k}"]`); el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); beep([260], .06, "triangle", .04); }
 }
 $("advBody").addEventListener("click", e => {
   const d = e.target.closest(".advDoor"); if (d) { advDoorTap(+d.dataset.k); return; }
@@ -11865,7 +11865,7 @@ LESSONS.adv = { name: "Календарь", tab: "*", need: () => false, steps: 
   { say: "Это календарь: зимние награды. Каждый день открывается одно окошко." },
   { say: "Первые два окошка бесплатные. Каждое следующее откроется, когда пройдёшь 3 игровых дня. Сколько уже прошло, написано внизу: «День 0 из 3»." },
   { say: "Нажми на дверку: она откроется и покажет награду. Нажми в любое место, чтобы продолжить." },
-  { say: "Последнее окошко это подарок. Оно откроется после предпоследнего." },
+  { say: "Последнее окошко это подарок. Оно откроется 1 января." },
   { say: "Пропустил день: дверка сгорает. Но рецепт чая потом можно купить за монеты." }] };
 LESSONS.advp = { name: "Пропуск", tab: "*", need: () => false, steps: [
   { say: "Это пропуск: награды за очки. Подавай блюда и копи очки." },
