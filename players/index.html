@@ -1,0 +1,139 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Кафе Понос · Игроки</title>
+<style>
+html,body{margin:0;background:#F4C9A8;color:#4A2718;font:16px/1.45 system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:24px;margin:4px 0 14px}
+h2{font-size:18px;margin:22px 0 8px}
+.card{background:#FFF6EC;border:3px solid #6B3A26;border-radius:16px;padding:12px 14px;margin:0 0 10px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.top b{font-size:20px;overflow-wrap:anywhere}
+.on{color:#1F7A34;font-weight:800;white-space:nowrap}
+.when{font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-top:6px}
+.note{margin:10px 0}
+input,button{font:inherit;box-sizing:border-box;width:100%;border-radius:12px;border:3px solid #6B3A26;padding:10px 12px;margin:0 0 10px}
+button{background:#6B3A26;color:#FFF6EC;font-weight:800}
+summary{font-weight:800;margin:20px 0 8px}
+[hidden]{display:none!important}
+</style>
+<script src="../config.js"></script><script src="../fb.js"></script></head><body><main>
+<h1>Игроки</h1>
+<p id="msg" class="note">Загрузка…</p>
+<form id="login" hidden>
+  <input id="name" maxlength="16" autocomplete="username" placeholder="Имя хозяина">
+  <input id="pass" type="password" maxlength="40" autocomplete="current-password" placeholder="Пароль">
+  <button>Войти</button>
+</form>
+<div id="main"></div>
+<details id="testBox" hidden><summary>Тестовая страница игры</summary><div id="test"></div></details>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+// the same fame names as in the game (FAME)
+const FAME = ["Соломенная", "Деревянная", "Каменная", "Кирпичная", "Медная", "Бронзовая", "Серебряная", "Золотая", "Хрустальная"];
+const F = window.FB, app = F.initializeApp(FB_CONFIG), auth = F.getAuth(app), db = F.getDatabase(app);
+if (FB_CONFIG.emulator) { F.connectAuthEmulator(auth, "http://" + FB_CONFIG.emulator + ":9099", { disableWarnings: true }); F.connectDatabaseEmulator(db, FB_CONFIG.emulator, 9000); }
+
+// the login name becomes a hidden e-mail, exactly as in the game
+function fbEmail(name) {
+  const bytes = new TextEncoder().encode(name.trim().toLowerCase().replace(/\s+/g, " ")), A = "abcdefghijklmnopqrstuvwxyz234567";
+  let bits = 0, val = 0, out = "";
+  for (const b of bytes) { val = (val << 8) | b; bits += 8; while (bits >= 5) { out += A[(val >>> (bits - 5)) & 31]; bits -= 5; } }
+  if (bits > 0) out += A[(val << (5 - bits)) & 31];
+  return "k" + out + "@kafe-ponos.game";
+}
+
+const WORLDS = ["main", "test"], data = { main: null, test: null }, pres = { main: {}, test: {} };
+let off = [], offset = 0, me = "";
+
+function stop() { off.forEach(f => f()); off = []; data.main = data.test = null; $("main").textContent = $("test").textContent = ""; $("testBox").hidden = true; }
+function say(t) { $("msg").textContent = t; $("msg").hidden = !t; }
+
+// one account can hold several save docs (save, save-<id>): the newest one is the player
+function playerOf(uid, docs, w) {
+  let best = null;
+  for (const k in docs || {}) if (k === "save" || k.startsWith("save-")) { const d = docs[k]; if (d && d.json && (!best || (d.at || 0) > (best.at || 0))) best = d; }
+  const p = pres[w][uid] || null;
+  if (!best && !p) return null;
+  let s = {}; try { s = JSON.parse(best.json); } catch (e) {}
+  const pat = p && +p.at || 0;
+  return { uid, s, name: s.pname || (p && p.name) || "Без имени", at: Math.max((best && +best.at) || 0, pat), online: !!pat && Date.now() + offset - pat < 15000 };
+}
+
+function when(at) {
+  if (!at) return "неизвестно";
+  const d = new Date(at), now = new Date(Date.now() + offset), m = Math.max(0, Math.round((now - d) / 60000));
+  const day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(), diff = Math.round((day(now) - day(d)) / 864e5);
+  const hm = d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+  const date = diff === 0 ? "сегодня" : diff === 1 ? "вчера" : d.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+  const ago = m < 1 ? "только что" : m < 60 ? m + " мин назад" : m < 1440 ? Math.floor(m / 60) + " ч назад" : diff + " дн. назад";
+  return `${date} в ${hm} (${ago})`;
+}
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+const num = v => Number.isFinite(+v) ? Math.round(+v).toLocaleString("ru-RU") : "0";
+
+function card(x) {
+  const s = x.s, c = el("div", "card"), top = el("div", "top");
+  top.append(el("b", "", x.name + (x.uid === me ? " (вы)" : "")));
+  if (x.online) top.append(el("span", "on", "● сейчас в игре"));
+  c.append(top, el("div", "when", "Последний заход: " + when(x.at)));
+  const g = el("div", "grid"), fame = s.fame || { t: 0, s: 0 };
+  const rows = [
+    `День: ${num(s.day && s.day.n || 1)}`,
+    `${FAME[fame.t] || FAME[0]} слава: ${num(fame.s)} из 5 ★`,
+    `Монеты: ${num(s.coins)}`,
+    `Репутация: ${num(s.rep === undefined ? 50 : s.rep)}`,
+    `Обслужено гостей: ${num(s.served)}`,
+    `Рецептов открыто: ${num((s.own || []).length)}`,
+  ];
+  if (s.mit > 0) rows.push(`Варежки: ${num(s.mit)}`);
+  rows.forEach(t => g.append(el("div", "", t)));
+  c.append(g);
+  return c;
+}
+
+function draw() {
+  for (const w of WORLDS) {
+    if (data[w] === null) continue;
+    const list = [...new Set([...Object.keys(data[w]), ...Object.keys(pres[w])])].map(uid => playerOf(uid, data[w][uid], w)).filter(Boolean).sort((a, b) => b.online - a.online || b.at - a.at);
+    const box = $(w);
+    box.replaceChildren(...list.map(card));
+    if (!list.length && w === "main") box.append(el("p", "note", "Пока нет ни одного сохранения."));
+    if (w === "test") $("testBox").hidden = !list.length;
+  }
+}
+
+function watch() {
+  stop();
+  off.push(F.onValue(F.ref(db, ".info/serverTimeOffset"), s => { offset = +s.val() || 0; }));
+  for (const w of WORLDS) {
+    off.push(F.onValue(F.ref(db, `worlds/${w}/data/users`), s => { data[w] = s.val() || {}; say(""); draw(); },
+      () => say("База пока не разрешает читать сохранения игроков. Нужно один раз вставить новые правила в консоли Firebase.")));
+    off.push(F.onValue(F.ref(db, `worlds/${w}/presence`), s => { pres[w] = s.val() || {}; draw(); }, () => {}));
+  }
+  const t = setInterval(draw, 15000); off.push(() => clearInterval(t));
+}
+
+F.onAuthStateChanged(auth, async u => {
+  stop(); me = u ? u.uid : "";
+  if (!u) { say("Войдите под именем и паролем хозяина игры."); $("login").hidden = false; return; }
+  say("Проверяем вход…");
+  let owner; try { owner = (await F.get(F.ref(db, "owner"))).val(); } catch (e) { say("Нет связи с базой. Обновите страницу."); return; }
+  if (owner !== u.uid) {
+    say("Сейчас на этом устройстве вход не под хозяином. Войдите под хозяином (игра на этом устройстве тоже переключится на этот вход).");
+    $("login").hidden = false; return;
+  }
+  $("login").hidden = true; say("Загрузка…"); watch();
+});
+
+$("login").onsubmit = async e => {
+  e.preventDefault();
+  const nm = $("name").value.trim(), pw = $("pass").value;
+  if (!nm || !pw) return say("Напишите имя и пароль.");
+  say("Входим…");
+  try { await F.setPersistence(auth, F.browserLocalPersistence); await F.signInWithEmailAndPassword(auth, fbEmail(nm), pw); }
+  catch (err) { say("Не получилось войти. Проверьте имя и пароль."); }
+};
+</script></body></html>
